@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.8
 
 - **Trim a recording.** "Trim..." in a call's menu opens a waveform with two handles: drag them (or use the arrow keys), listen to the range, and Sozvon cuts the call there and transcribes it again. When a recording starts or ends with a minute or more of silence, it suggests cutting it in one click. On your own server the trim wins on every Mac, so the other Macs show the trimmed call too; update the server to 0.5.0 (Settings, Cloud, Update server) for that.
 - **The Mac stays awake while Sozvon records or transcribes.** An idle sleep no longer cuts a recording or stalls a long transcription; the screen can still turn off.
