@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.9
+
+- **Naming only the people you know no longer merges the others into them.** The names in "What was the call about?" used to set the exact number of voices on the other side, so a call with Anna named and a stranger talking put every line of both under Anna. The names now set the least number of voices, and diarization finds the rest; an explicit `--speakers` count stays exact.
+- **A call in another language is noticed.** With one language chosen (Russian by default), a call in English was transcribed as garbled Russian without a word. Sozvon now checks the language anyway, and when the call clearly sounded like another one, the card says so, with "Transcribe Again" (with both languages) and "Add English" (to the call languages in Settings). The "transcription is ready" notification mentions it too.
+
 ## 0.1.8
 
 - **Trim a recording.** "Trim..." in a call's menu opens a waveform with two handles: drag them (or use the arrow keys), listen to the range, and Sozvon cuts the call there and transcribes it again. When a recording starts or ends with a minute or more of silence, it suggests cutting it in one click. On your own server the trim wins on every Mac, so the other Macs show the trimmed call too; update the server to 0.5.0 (Settings, Cloud, Update server) for that.

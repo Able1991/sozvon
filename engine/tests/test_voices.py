@@ -330,7 +330,7 @@ def test_pipeline_names_voices(monkeypatch, fake_track):
     items = speakers.assign_speakers(
         mic=[(20, 21, "я")], mic_dead=[], system=[(0.5, 4, "а"), (5.5, 9, "б"), (10.5, 14, "в")],
         tracks={"system": "s", "mic": "m"}, me="Я", names=["Анна"], speakers=None, diarize_on=True, single_name=None,
-        log=logs.append, run_diarization=lambda p, k: DIAR, name_voices=name_voices)
+        log=logs.append, run_diarization=lambda p, k=None, **kw: DIAR, name_voices=name_voices)
     # The "me" print is not used with a mic track; Анна (given) goes to the remaining voice.
     assert [w for *_, w in items] == ["Я", "Анна", "Александр Бородин", "Анна"]
     assert "голос: Собеседник 2 → Александр Бородин (1.00)" in logs
@@ -632,7 +632,7 @@ def assign_system(monkeypatch, same_voice, speakers_n=3):
     items = speakers.assign_speakers(
         mic=[], mic_dead=[], system=[(1, 9, "первый"), (11, 19, "второй")], tracks={"system": "s"}, me="Я", names=[],
         speakers=speakers_n, diarize_on=True, single_name=None, log=logs.append,
-        run_diarization=lambda path, k=None: [(0, 10, "A"), (10, 20, "B")], name_voices=lambda t, d: {},
+        run_diarization=lambda path, k=None, **kw: [(0, 10, "A"), (10, 20, "B")], name_voices=lambda t, d: {},
         same_voice=same_voice)
     return [w for *_, w in items], logs
 
@@ -739,7 +739,7 @@ def _two_track_call(tmp_path, monkeypatch, data, kind=None):
         {"mic": list(MIC_SEGS), "system": list(SYSTEM_SEGS)}, {"mic": "ru", "system": "ru"}))
     runs = []
 
-    def run_diar(path, num_speakers=None):
+    def run_diar(path, num_speakers=None, min_speakers=None):
         runs.append(Path(path).stem)
         return MIC_DIAR if Path(path).stem.startswith("mic") else SYSTEM_DIAR
     monkeypatch.setattr(diarize, "run", run_diar)
@@ -813,7 +813,7 @@ def _system_only_call(tmp_path, monkeypatch, data):
     monkeypatch.setattr(transcribe, "transcribe_tracks", lambda tr, **kw: (
         {"system": [(0.5, 4, "а"), (5.5, 9, "б"), (10.5, 14, "в")]}, {"system": "ru"}))
     monkeypatch.setattr(diarize, "available", lambda: True)
-    monkeypatch.setattr(diarize, "run", lambda path, num_speakers=None: DIAR)
+    monkeypatch.setattr(diarize, "run", lambda path, num_speakers=None, min_speakers=None: DIAR)
     d = tmp_path / "Calls" / "2026-11-04 15-01"
     d.mkdir(parents=True)
     (d / "system.m4a").write_bytes(b"\0" * 2048)

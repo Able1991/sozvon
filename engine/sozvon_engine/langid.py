@@ -71,13 +71,34 @@ def speech_windows(audio: np.ndarray, n: int = 3) -> list:
     return [audio[s:s + WIN] for s in scored[:n]]
 
 
-def detect_track(audio: np.ndarray, allowed, probs_fn) -> tuple:
-    """Track language: probabilities averaged over the most speech-heavy windows. -> (lang, share)."""
+def track_probs(audio: np.ndarray, probs_fn) -> dict:
+    """Language probabilities summed over the most speech-heavy windows of a track."""
     acc: dict = {}
     for w in speech_windows(audio):
         for k, v in probs_fn(w).items():
             acc[k] = acc.get(k, 0.0) + v
-    return pick(acc, allowed)
+    return acc
+
+
+def detect_track(audio: np.ndarray, allowed, probs_fn) -> tuple:
+    """Track language: probabilities averaged over the most speech-heavy windows. -> (lang, share)."""
+    return pick(track_probs(audio, probs_fn), allowed)
+
+
+# The languages the app offers in its settings: a hint names only a language the user can pick.
+OFFERED = ("ru", "en", "uk", "de", "es")
+SURE = 0.9
+# Whisper hears Russian as Ukrainian (and back) more often than any other pair: a hint between them needs more.
+CLOSE = {frozenset(("ru", "uk")): 0.97}
+
+
+def other_language(probs: dict, set_lang: str):
+    """With one language in the settings: the offered language the track is clearly in, when it isn't set_lang.
+    -> (lang, share) or None."""
+    lang, share = pick(probs, list(OFFERED))
+    if lang == set_lang:
+        return None
+    return (lang, share) if share >= CLOSE.get(frozenset((lang, set_lang)), SURE) else None
 
 
 def relabel(audio: np.ndarray, segs: list, main: str, allowed, probs_fn, retranscribe,

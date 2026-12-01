@@ -40,6 +40,8 @@ public struct Call: Identifiable, Sendable {
     public var trimBlock: TrimUnavailable?
     /// The "quiet at the start or end" hint, nil when there is none (dismissed, not measured, under a minute).
     public var trimHint: TrimHint?
+    /// One language was set but the call sounded like another (`LanguageHint`), nil when not.
+    public var languageHint: LanguageHint?
 
     /// Why Trim is off now: `busy` (recording, queued, processing, trimming) comes first, as in `Trim.unavailable`.
     public func trimUnavailable(busy: Bool) -> TrimUnavailable? { busy ? .busy : trimBlock }
@@ -95,6 +97,7 @@ public struct Call: Identifiable, Sendable {
             call.people = (call.participants ?? splitList(call.info.names)).joined(separator: ", ")
             call.trimBlock = Trim.unavailable(call: c, hasAudio: call.hasAudio, busy: false)
             call.trimHint = TrimHint(call: c, duration: call.duration)
+            call.languageHint = LanguageHint(call: c)
         } else {
             // Before contract 1: "date · project · topic · people" in the folder name, duration in meta.json.
             call.date = parseID(name)

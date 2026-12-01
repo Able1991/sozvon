@@ -79,6 +79,8 @@ class CallSpec:
     reflection: bool = False
     # call.json "speaker_tracks" of this run (speakers.track_labels), None when the mic holds only the user.
     speaker_tracks: dict | None = None
+    # call.json "language_hint" of this run: {"set": .., "heard": ..}, None when the call sounded as set.
+    language_hint: dict | None = None
     smart_names: bool = True
     # "Important" marks from the recording panel: seconds on the transcript timeline (call.json "marks").
     marks: list = field(default_factory=list)
@@ -263,9 +265,14 @@ def process(spec: CallSpec, settings: config.Settings, data: Path) -> list:
             log(t("log_profile", profile=spec.profile or "-", names=", ".join(spec.names) or "-",
                   tokens=prompts.count_tokens(first)))
 
+        # One language in the settings and Whisper at hand: check it anyway, so a call in another one is noticed.
+        heard: dict | None = {} if allowed and len(allowed) == 1 and not onnx else None
         segs, langs = transcribe_stage.transcribe_tracks(
             tracks, data_dir=data, model=spec.model, model_path=model_path, allowed=allowed,
-            switch=spec.switch, prompts=prompt_set, log=log, ru_model=spec.ru_model)
+            switch=spec.switch, prompts=prompt_set, log=log, ru_model=spec.ru_model, heard=heard)
+        if heard:
+            lang_heard = max(heard.values(), key=lambda v: v[1])[0]
+            spec.language_hint = {"set": allowed[0], "heard": lang_heard}
         whisper.release_model()   # 1.5 GB the voices, the summary and the listening file do not need
         asr_onnx.release()        # the same for Parakeet and GigaAM
         paras = arrange(spec, prof, tracks, segs, settings)
@@ -296,7 +303,9 @@ def complete(spec: CallSpec, people: list, silence: dict | None = None) -> None:
     # "warnings": the steps that failed on this run; "speaker_tracks": where each label's lines came from.
     # Nothing to say: an old value goes away.
     # "silence": seconds of quiet at the head and the tail (local only), so the app can offer a trim.
-    optional = {"warnings": spec.warnings, "speaker_tracks": spec.speaker_tracks, "silence": silence}
+    # "language_hint": one language in the settings, but the call sounded like another (local only).
+    optional = {"warnings": spec.warnings, "speaker_tracks": spec.speaker_tracks, "silence": silence,
+                "language_hint": spec.language_hint}
     calls.update_call(spec.dir, status="done", participants=people,
                       engine={"version": paths.engine_version(), "model": spec.model,
                               **({"ru_model": spec.ru_model} if spec.ru_model else {})},
@@ -404,7 +413,8 @@ def arrange(spec: CallSpec, prof: dict, tracks: dict, segs: dict, settings: conf
         names=[] if smart else typed, speakers=spec.speakers, diarize_on=spec.diarize,
         single_name=spec.me if spec.reflection else typed[0] if len(typed) == 1 and not smart else None, log=log,
         name_voices=name_voices, mic_people=None if spec.reflection or "mic" not in tracks else mic_people,
-        same_voice=None if spec.speakers_given else lambda diar: voices.merge_same_voice(tracks["system"], diar, log, embedded))
+        same_voice=None if spec.speakers_given else lambda diar: voices.merge_same_voice(tracks["system"], diar, log, embedded),
+        exact=spec.speakers_given)
     if spec.diarize and not spec.reflection and "system" in tracks:
         items = _check_remote_voices(items, len(mic) + len(mic_dead), tracks["system"], spec, typed, log, recognized)
     paras = render.merge(items)

@@ -228,6 +228,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.processing.retranscribe(call.url)
         }
         calls.onImported = { [weak self] dir in self?.processing.imported(dir) }
+        calls.onTranscribeWithLanguages = { [weak self] call, languages in
+            guard let self, !self.calls.isRecording(call.url) else { NSSound.beep(); return }
+            self.processing.retranscribe(call.url, languages: languages)
+        }
 
         processing.onPendingChange = { [weak self] in self?.pendingInfo.refresh() }
         processing.onOpenCall = { [weak self] dir in self?.showCalls(select: dir) }

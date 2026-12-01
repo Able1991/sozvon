@@ -81,11 +81,13 @@ the arguments below only override its fields (for manual runs and tests):
 `--profile`, `--names`, `--topic`, `--terms`, `--language`, `--speakers`, `--switch`,
 `--no-diarize`, `--no-summary`, `--me`.
 
-**How many voices to expect.** Without `--speakers` (or `speakers` in `call.json`), diarization is told the larger of
-the typed `names` (without the user and generic labels) and the voices of the call's current `transcript.txt` (a
-transcription again): each distinct label that names a person or is a numbered generic label (`Собеседник 2`,
-`Speaker 3`). The plain `Собеседник`/`Speaker` (a run without diarization, or a phrase no voice matched), the user
-and `<me> + собеседники` / `<me> + others` are not counted; when nothing is left the count is open.
+**How many voices to expect.** `--speakers` (or `speakers` in `call.json`) is the exact number of other voices.
+Without it, diarization is told to find at least the larger of the typed `names` (without the user and generic
+labels) and the voices of the call's current `transcript.txt` (a transcription again), and counts the rest itself:
+people often name only those they know, and a stranger on the call is one voice more. A voice of the transcript is
+each distinct label that names a person or is a numbered generic label (`Собеседник 2`, `Speaker 3`). The plain
+`Собеседник`/`Speaker` (a run without diarization, or a phrase no voice matched), the user and `<me> + собеседники` /
+`<me> + others` are not counted; when nothing is left the count is open.
 
 `bin/trim_call.py <call folder> --start <s> --end <s>` cuts a call at its start and end: seconds on the call's
 timeline (the same t0 as `tracks.delays` and `marks`), at least 10 s apart and inside the call (a handle up to 0.05 s
@@ -343,6 +345,14 @@ goes first, as `recorded` with `retries` raised by one, at most `retries: 1`; fo
 sets the running call to `failed` as before and leaves the waiting ones queued. So that recovery can never put two engines
 on one folder, `process_call.py` holds an exclusive `flock` on the call folder for the whole run (a second run waits for it,
 and the lock goes away with the process however it ends), and exits with its workers within two seconds of its parent going away.
+
+**Language hint.** `language_hint` (optional, schema stays 1): `{"set": "ru", "heard": "en"}`. When the call allows
+one language and the main model is Whisper, each track is still checked on its three most speech-heavy 30-second
+windows, among the languages the app offers (`ru`, `en`, `uk`, `de`, `es`); the transcription stays in the set
+language. A track clearly in another one (90% or more, 97% between Russian and Ukrainian, which Whisper confuses)
+writes the hint, the most certain track wins. Written at the end of a full run (with `done`) and removed by a run
+that heard nothing else; a `--summary-only` run leaves it alone. Local only, like `silence`. The app shows it unless
+`language_hint_dismissed: true` (its "×") or the call's `languages` already include the heard one or are `auto`.
 
 **Silence.** `silence` (optional, schema stays 1): `{"head": seconds, "tail": seconds}`, the quiet before the first and
 after the last transcript paragraph on the call timeline (the longest end over the recorded tracks, offsets included),

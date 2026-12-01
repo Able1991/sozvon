@@ -77,13 +77,21 @@ def unload() -> None:
     release_memory()
 
 
-def run(path, num_speakers=None) -> list:
-    """-> [(start, end, raw_label)] who spoke when."""
+def run(path, num_speakers=None, min_speakers=None) -> list:
+    """-> [(start, end, raw_label)] who spoke when.
+
+    num_speakers: exactly this many voices (the user said so); min_speakers: at least this many (the names the
+    user typed: they name only the people they know, a stranger on the call is one voice more)."""
     pipeline = load_pipeline()
     try:
         wave = load_waveform(path)
         try:
-            output = pipeline(wave, num_speakers=num_speakers) if num_speakers else pipeline(wave)
+            if num_speakers:
+                output = pipeline(wave, num_speakers=num_speakers)
+            elif min_speakers:
+                output = pipeline(wave, min_speakers=min_speakers)
+            else:
+                output = pipeline(wave)
         finally:
             del wave              # the track itself, before the cache is given back
     finally:

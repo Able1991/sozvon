@@ -57,6 +57,8 @@ final class CallsModel: ObservableObject {
     func isTrimming(_ url: URL) -> Bool { trimming.contains(url.standardizedFileURL.path) }
     /// "Trim…": cut the call to start...end seconds, then transcribe it again. true when the cut went through.
     var onTrim: (Call, Double, Double) async -> Bool = { _, _, _ in false }
+    /// "Transcribe Again" from the language hint: these languages, no description dialog.
+    var onTranscribeWithLanguages: (Call, [SpeechLanguage]) -> Void = { _, _ in }
     /// "Trim…" from the list's context menu: the card of this call opens its trim panel.
     @Published var trimRequest: Call.ID?
     func isSummarizing(_ url: URL) -> Bool { summarizing.contains(url.standardizedFileURL.path) }
@@ -85,6 +87,28 @@ final class CallsModel: ObservableObject {
     func dismissTrimHint(_ c: Call) {
         _ = CallFile.update(c.url) { $0[Trim.hintDismissedKey] = true }
         reload()
+    }
+
+    /// "×" on the "sounds like English" hint: never shown again for this call.
+    func dismissLanguageHint(_ c: Call) {
+        _ = CallFile.update(c.url) { $0[LanguageHint.dismissedKey] = true }
+        reload()
+    }
+
+    /// "Transcribe Again" on the language hint: the call's languages plus the heard one.
+    func transcribeWithHeardLanguage(_ c: Call) {
+        guard let h = c.languageHint, !isBusy(c.url) else { NSSound.beep(); return }
+        onTranscribeWithLanguages(c, h.adding(to: c.languages))
+    }
+
+    /// "Add English" on the language hint: later calls detect it among the set languages.
+    func addHeardLanguageToSettings(_ c: Call) {
+        guard let h = c.languageHint else { return }
+        let s = Settings.shared
+        guard !s.languages.isEmpty, !s.languages.contains(h.heard) else { return }
+        s.languages = SpeechLanguage.toggling(h.heard, in: s.languages)
+        s.save()
+        objectWillChange.send()
     }
     /// The transcript can't be edited: busy here, or call.json says `processing` (an engine run Sozvon didn't
     /// start, `process_call.py` by hand, or one left over from a crash): the engine would overwrite the edit.
