@@ -291,8 +291,9 @@ CALLS = [
     # Quiet for its first six minutes (the engine's measure): the card offers to trim it.
     (2, 14, 5, "acme", "договор с подрядчиком", ["Мария Соколова"], 65 * 60 + 20, "ru", "done",
      CONTRACT_SUMMARY, CONTRACT_LINES, {"silence": {"head": 372.0, "tail": 0.0}}),
-    (2, 10, 30, "northwind", "онбординг Sarah", ["Sarah Miller"], 14 * 60 + 2, "en", "done",
-     ONBOARD_SUMMARY, ONBOARD_LINES, {}),
+    # Russian set, but the engine heard English (its language check): the card offers to transcribe it again.
+    (2, 10, 30, "northwind", "онбординг Sarah", ["Sarah Miller"], 14 * 60 + 2, "ru", "done",
+     ONBOARD_SUMMARY, ONBOARD_LINES, {"language_hint": {"set": "ru", "heard": "en"}}),
     (3, 16, 0, "acme", "ретро по релизу", ["Иван Петров", "Олег"], 52 * 60 + 30, "ru", "done",
      RETRO_SUMMARY, RETRO_LINES, {}),
     # "Без расшифровки": recorded, never transcribed ("Don't Transcribe").

@@ -80,8 +80,12 @@ def label_mic(segs: list, diar: list, ref: list, me: str, names: list) -> tuple[
 
 def assign_speakers(*, mic: list, mic_dead: list, system: list, tracks: dict, me: str, names: list,
                     speakers, diarize_on: bool, single_name: str | None, log: Log,
-                    run_diarization=None, name_voices=None, mic_people=None, same_voice=None) -> list:
+                    run_diarization=None, name_voices=None, mic_people=None, same_voice=None,
+                    exact: bool = False) -> list:
     """All utterances with labels. A splitting failure does not lose text: labels become generic.
+
+    speakers: how many other voices; exact: that many exactly (given by the user as a number), otherwise at least
+    that many (counted from typed names or the last transcript, which may leave people out).
 
     single_name: how to label the other side without splitting (the only known name or None).
     name_voices(track, diar) -> {raw label: (name, score)}: voices recognized by voice print. Any failure
@@ -90,6 +94,11 @@ def assign_speakers(*, mic: list, mic_dead: list, system: list, tracks: dict, me
     same_voice(diar) -> diar: the other side's voices with a split one joined. Any failure keeps the split.
     """
     run_diarization = run_diarization or diarize.run
+
+    def diarize_track(track, n):
+        if not n:
+            return run_diarization(track, None)
+        return run_diarization(track, n) if exact else run_diarization(track, min_speakers=n)
     can = diarize_on and diarize.available()
     items = [(s, e, text, me) for s, e, text in mic]
     if mic_dead:
@@ -97,7 +106,7 @@ def assign_speakers(*, mic: list, mic_dead: list, system: list, tracks: dict, me
         if can:
             try:
                 k = (speakers + 1) if speakers else None
-                labeled, n = label_mic(mic_dead, run_diarization(tracks["mic"], k), mic, me, names)
+                labeled, n = label_mic(mic_dead, diarize_track(tracks["mic"], k), mic, me, names)
                 items += labeled
                 log(t("log_diar_mic_count", n=n))
                 done = True
@@ -111,7 +120,7 @@ def assign_speakers(*, mic: list, mic_dead: list, system: list, tracks: dict, me
         done = False
         if can:
             try:
-                diar = run_diarization(tracks["system"], speakers)
+                diar = diarize_track(tracks["system"], speakers)
                 if same_voice:
                     try:
                         diar = same_voice(diar)

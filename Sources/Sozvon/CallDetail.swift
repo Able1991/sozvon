@@ -208,6 +208,7 @@ struct CallDetail: View {
                     if !call.isLegacy { NotesSection(call: call, m: m) }
                     statusBanner
                     trimHint
+                    languageHint
                     content(doc, found: matches, current: currentMatch)
                 }
                 .frame(maxWidth: 720, alignment: .leading)
@@ -411,6 +412,17 @@ struct CallDetail: View {
     @ViewBuilder private var trimHint: some View {
         if trim == nil, playable, let h = call.trimHint, m.trimUnavailable(call) == nil {
             TrimHintBanner(hint: h, onTrim: { openTrim() }, onDismiss: { m.dismissTrimHint(call) })
+        }
+    }
+
+    /// "Похоже, звонок на английском. Расшифровано как русский." while the call isn't busy.
+    @ViewBuilder private var languageHint: some View {
+        if trim == nil, let h = call.languageHint, !m.isBusy(call.url) {
+            LanguageHintBanner(hint: h, inSettings: Settings.shared.languages.isEmpty
+                                   || Settings.shared.languages.contains(h.heard),
+                               onTranscribe: { m.transcribeWithHeardLanguage(call) },
+                               onAddToSettings: { m.addHeardLanguageToSettings(call) },
+                               onDismiss: { m.dismissLanguageHint(call) })
         }
     }
 

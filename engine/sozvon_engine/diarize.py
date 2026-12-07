@@ -78,13 +78,20 @@ def unload() -> None:
     release_memory()
 
 
-def run(path, num_speakers=None) -> list:
-    """-> [(start, end, raw_label)] who spoke when."""
+def run(path, num_speakers=None, min_speakers=None) -> list:
+    """-> [(start, end, raw_label)] who spoke when.
+
+    num_speakers: exactly this many voices (the user said so); min_speakers: at least this many (the names the
+    user typed: they name only the people they know, a stranger on the call is one voice more)."""
     wave = load_waveform(path)
 
     def attempt():
         pipeline = load_pipeline()
-        return pipeline(wave, num_speakers=num_speakers) if num_speakers else pipeline(wave)
+        if num_speakers:
+            return pipeline(wave, num_speakers=num_speakers)
+        if min_speakers:
+            return pipeline(wave, min_speakers=min_speakers)
+        return pipeline(wave)
 
     def work():
         try:

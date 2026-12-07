@@ -829,6 +829,54 @@ func trimHintTest(_ app: TestApp) {
     if json?["trim_hint_dismissed"] as? Bool != true { fail("banner «×»", "call.json has no trim_hint_dismissed: true") }
 }
 
+/// The demo onboarding call was set to Russian but sounded English (call.json `language_hint`): the card says so,
+/// "Добавить английский" adds it to Settings and goes away, "×" hides the hint for good. "Расшифровать
+/// заново" is checked for being there and enabled only: a click would start the engine.
+/// The demo Settings have Russian and English; the hint's "Add English" needs Russian alone. -> the old .env text.
+@discardableResult
+func setDemoLanguages(_ app: TestApp, _ value: String) -> String {
+    let url = app.data.appendingPathComponent("engine/.env")
+    let old = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+    let lines = old.split(separator: "\n", omittingEmptySubsequences: false)
+        .map { $0.hasPrefix("SOZVON_LANGUAGE=") ? "SOZVON_LANGUAGE=\(value)" : String($0) }
+    try? lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+    return old
+}
+
+func languageHintTest(_ app: TestApp) {
+    screen = "Звонки · подсказка о языке"
+    print("• \(screen)")
+    let saved = setDemoLanguages(app, "ru")
+    defer { try? saved.write(to: app.data.appendingPathComponent("engine/.env"), atomically: true, encoding: .utf8) }
+    app.launch(["--preview", "calls", "--size", callsSize, "--select", "10-30"])
+    wait(1.2)
+    guard let w = mainWindow(app) else { fail("window", "no window opened"); return }
+    checked += 1
+    guard textContaining(w, "Похоже, звонок на английском") != nil else {
+        fail("banner", "no «Похоже, звонок на английском.» on the onboarding call"); return
+    }
+    checked += 1
+    if let again = button(w, "Расшифровать заново") {
+        if !enabled(again) { fail("«Расшифровать заново»", "disabled on a finished call") }
+    } else { fail("banner", "no «Расшифровать заново»") }
+    checked += 1
+    guard let add = button(w, "Добавить английский") else { fail("banner", "no «Добавить английский»"); return }
+    press(app, w, add); wait(1.0)
+    if button(w, "Добавить английский") != nil { fail("«Добавить английский»", "still shown after the click") }
+    // The settings file lives in the engine folder (-engineDir), the value double-quoted.
+    let env = (try? String(contentsOf: app.data.appendingPathComponent("engine/.env"), encoding: .utf8)) ?? ""
+    if !env.contains("SOZVON_LANGUAGE=\"ru,en\"") { fail("«Добавить английский»", "Settings don't have ru,en") }
+    checked += 1
+    guard let x = button(w, "Больше не предлагать для этого звонка") else { fail("banner «×»", "no «×» with a VoiceOver label"); return }
+    press(app, w, x); wait(1.0)
+    if textContaining(w, "Похоже, звонок на английском") != nil { fail("banner «×»", "the banner is still shown") }
+    let calls = app.data.appendingPathComponent("Calls")
+    let folder = (try? FileManager.default.contentsOfDirectory(atPath: calls.path))?.first { $0.contains("10-30") }
+    let json = folder.flatMap { try? Data(contentsOf: calls.appendingPathComponent($0).appendingPathComponent("call.json")) }
+        .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+    if json?["language_hint_dismissed"] as? Bool != true { fail("banner «×»", "call.json has no language_hint_dismissed: true") }
+}
+
 /// One call transcribing, one waiting, with a speed of this Mac: the list shows "осталось ≈ …" and "≈ …", and
 /// "Обрезать…" is off with its reason while the call is busy.
 func trimBusyAndEstimateTest(_ app: TestApp) {
@@ -897,6 +945,7 @@ func newScreenShots(_ app: TestApp) {
         ("trim-hints", ["--preview", "trim-banner"]),
         ("calls-trim", calls + ["--trim"]),
         ("calls-silence-hint", calls + ["--select", "14-05"]),
+        ("calls-language-hint", calls + ["--select", "10-30"]),
         ("calls-queue-estimate", calls + ["--queue"]),
         ("capsule-states", ["--preview", "capsules"]),
         // Not --tall: the whole pane is taller than the runner's screen, and a window past the screen's edge lays
@@ -904,6 +953,9 @@ func newScreenShots(_ app: TestApp) {
         ("settings-general", ["--preview", "settings", "--tab", "0"]),
     ]
     for (n, args) in list {
+        // Russian alone in Settings, so the language hint shows "Add English" too.
+        let saved = n == "calls-language-hint" ? setDemoLanguages(app, "ru") : nil
+        defer { if let saved { try? saved.write(to: app.data.appendingPathComponent("engine/.env"), atomically: true, encoding: .utf8) } }
         for look in ["light", "dark"] {
             app.launch(args + ["--appearance", look])
             wait(1.5)
@@ -971,6 +1023,7 @@ let newTests: [(String, (TestApp) -> Void)] = [
     ("Обрезка · из меню «Ещё»", trimInCallsTest),
     ("Звонки · очередь и оценка времени", trimBusyAndEstimateTest),
     ("Обрезка · подсказка о тишине", trimHintTest),
+    ("Звонки · подсказка о языке", languageHintTest),
     ("Настройки · спокойный значок", quietIconTest),
     ("Капсула · предупреждения о диске", diskWarningsTest),
 ]

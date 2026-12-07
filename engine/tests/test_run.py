@@ -210,7 +210,7 @@ def test_diarization_failure_keeps_text(monkeypatch):
     monkeypatch.setattr(speakers.diarize, "available", lambda: True)
     logs = []
 
-    def boom(path, k=None):
+    def boom(path, k=None, **kw):
         raise RuntimeError("no mps")
     items = speakers.assign_speakers(mic=[(0, 1, "я")], mic_dead=[], system=[(2, 3, "они")], tracks={"system": "s"},
                                      me="Я", names=[], speakers=None, diarize_on=True, single_name=None,
@@ -225,7 +225,7 @@ def test_mic_fallback_finds_my_voice(monkeypatch):
     ref = [(1, 9, "я до пропуска")]
     items = speakers.assign_speakers(mic=ref, mic_dead=mic_dead, system=[], tracks={"mic": "m"}, me="Я",
                                      names=["Анна"], speakers=2, diarize_on=True, single_name=None,
-                                     log=lambda m: None, run_diarization=lambda p, k: diar)
+                                     log=lambda m: None, run_diarization=lambda p, k=None, **kw: diar)
     assert [w for *_, w in items] == ["Я", "Анна", "Я", "Собеседник 2"]
 
 
@@ -284,7 +284,7 @@ def test_participants_in_call_json_follow_the_transcript(tmp_path, capsys, fakes
                 {"mic": "ru", "system": "ru"})
     monkeypatch.setattr(transcribe, "transcribe_tracks", two_voices)
     monkeypatch.setattr(speakers.diarize, "available", lambda: True)
-    monkeypatch.setattr(speakers.diarize, "run", lambda path, k=None: [
+    monkeypatch.setattr(speakers.diarize, "run", lambda path, k=None, **kw: [
         (3.0, 5.0, "A"), (6.0, 8.0, "B"), (9.0, 10.0, "C")])
     monkeypatch.setattr(run.voices, "identify", lambda *a, **kw: {"B": ("Влад", 0.9)})
     monkeypatch.setattr(llm, "backend", lambda settings=None: ("claude", "/bin/claude"))
@@ -365,13 +365,38 @@ def test_transcribing_again_expects_every_voice_of_the_last_transcript(tmp_path,
     diarized again for two voices, not one (which would put both under Влад)."""
     seen = {}
     monkeypatch.setattr(speakers.diarize, "available", lambda: True)
-    monkeypatch.setattr(speakers.diarize, "run", lambda path, k=None: seen.setdefault("k", k) and [(3.0, 5.0, "A")])
+    monkeypatch.setattr(speakers.diarize, "run", lambda path, k=None, min_speakers=None:
+                        seen.update(k=k, min=min_speakers) or [(3.0, 5.0, "A")])
     monkeypatch.setattr(run.voices, "identify", lambda *a, **kw: {})
     d = make_call(tmp_path, {"id": "2026-11-04 15-01", "status": "done", "names": ["Влад"]})
     (d / "transcript.txt").write_text("[00:00] Я: Привет.\n[00:03] Влад: Да.\n[00:05] Собеседник 2: Ага.\n"
                                       "[00:07] Я + собеседники: шум\n", encoding="utf-8")
     assert run.main([str(d)]) == 0
-    assert seen["k"] == 2
+    assert seen == {"k": None, "min": 2}
+
+
+def test_typed_names_are_a_minimum_not_the_count(tmp_path, capsys, fakes, monkeypatch):
+    """The user names only the people they know: one typed name with a stranger on the call must not squeeze two
+    voices into one. Typed names set at least that many voices; diarization counts the rest."""
+    seen = {}
+    monkeypatch.setattr(speakers.diarize, "available", lambda: True)
+    monkeypatch.setattr(speakers.diarize, "run", lambda path, k=None, min_speakers=None:
+                        seen.update(k=k, min=min_speakers) or [(3.0, 5.0, "A")])
+    monkeypatch.setattr(run.voices, "identify", lambda *a, **kw: {})
+    d = make_call(tmp_path, {"id": "2026-11-04 15-01", "status": "recorded", "names": ["Кирилл"]})
+    assert run.main([str(d)]) == 0
+    assert seen == {"k": None, "min": 1}
+
+
+def test_a_given_speaker_count_is_exact(tmp_path, capsys, fakes, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(speakers.diarize, "available", lambda: True)
+    monkeypatch.setattr(speakers.diarize, "run", lambda path, k=None, min_speakers=None:
+                        seen.update(k=k, min=min_speakers) or [(3.0, 5.0, "A")])
+    monkeypatch.setattr(run.voices, "identify", lambda *a, **kw: {})
+    d = make_call(tmp_path, {"id": "2026-11-04 15-01", "status": "recorded", "names": ["Кирилл"]})
+    assert run.main([str(d), "--speakers", "3"]) == 0
+    assert seen == {"k": 3, "min": None}
 
 
 @pytest.mark.parametrize("txt,names,k", [
@@ -387,13 +412,14 @@ def test_transcribing_again_expects_every_voice_of_the_last_transcript(tmp_path,
 def test_voices_heard_counts_only_labels_that_stand_for_a_voice(tmp_path, capsys, fakes, monkeypatch, txt, names, k):
     seen = {}
     monkeypatch.setattr(speakers.diarize, "available", lambda: True)
-    monkeypatch.setattr(speakers.diarize, "run", lambda path, k=None: seen.setdefault("k", k) and [(3.0, 5.0, "A")])
+    monkeypatch.setattr(speakers.diarize, "run", lambda path, k=None, min_speakers=None:
+                        seen.update(k=k, min=min_speakers) or [(3.0, 5.0, "A")])
     monkeypatch.setattr(run.voices, "identify", lambda *a, **kw: {})
     d = make_call(tmp_path, {"id": "2026-11-04 15-01", "status": "done", "names": names})
     (d / "transcript.txt").write_text(txt, encoding="utf-8")
     assert run._voices_heard(d, "Я") == (0 if names else k or 0)
     assert run.main([str(d)]) == 0
-    assert seen["k"] == k
+    assert seen == {"k": None, "min": k}
 
 
 def test_summary_only_with_auto_languages(tmp_path, capsys, monkeypatch):

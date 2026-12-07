@@ -903,3 +903,21 @@
 "Обрезать?" = "Trim it?";
 "Обрезать" = "Trim";
 "Больше не предлагать для этого звонка" = "Don't suggest this for this call again";
+
+/* Language hint */
+"на русском" = "in Russian";
+"на английском" = "in English";
+"на украинском" = "in Ukrainian";
+"на немецком" = "in German";
+"на испанском" = "in Spanish";
+"русский" = "Russian";
+"английский" = "English";
+"украинский" = "Ukrainian";
+"немецкий" = "German";
+"испанский" = "Spanish";
+"Похоже, звонок %@." = "This call sounds like it is %@.";
+"Расшифровано как %@." = "It was transcribed as %@.";
+"Добавить %@" = "Add %@";
+"Добавить %@ в языки звонков в настройках: следующие звонки сами определят язык" = "Add %@ to the call languages in Settings: later calls will detect the language";
+"Расшифровать этот звонок с языками %@ и %@" = "Transcribe this call again with %@ and %@";
+"%@. Похоже, звонок %@" = "%@. It sounds like it is %@";

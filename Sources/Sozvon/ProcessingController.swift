@@ -124,6 +124,16 @@ final class ProcessingController {
         }
     }
 
+    /// Transcribe again with these languages and the answers the call already has, without the dialog (the
+    /// language hint's button: the click was the question). A call waiting for its description gets that prompt.
+    func retranscribe(_ dir: URL, languages: [SpeechLanguage]) {
+        let c = CallFile.read(dir)
+        if PendingInfo.isPending(c) { describe(dir); return }
+        var info = CallFile.info(c, fallback: CallInfo(languages: Settings.shared.languages))
+        info.languages = languages
+        transcribe(dir, info)
+    }
+
     func retranscribeLast() {
         if let lastDir { retranscribe(lastDir) }
     }
@@ -414,7 +424,10 @@ final class ProcessingController {
                 notify(L("Готово, но саммари не получилось"), why.isEmpty ? L("Подробности в process.log") : why,
                        action: .resummarize, url: dir)
             } else {
-                notify(L("Расшифровка готова"), dir.lastPathComponent, action: .openCall, url: dir)
+                let hint = LanguageHint(call: CallFile.read(dir))
+                notify(L("Расшифровка готова"),
+                       hint.map { L("%@. Похоже, звонок %@", dir.lastPathComponent, $0.heard.inLanguage) } ?? dir.lastPathComponent,
+                       action: .openCall, url: dir)
             }
             Sounds.play(.done)
             onOpenCall(dir)

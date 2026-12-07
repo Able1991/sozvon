@@ -356,7 +356,7 @@ kbd { font: 500 13px var(--sans); border: 1px solid var(--rule); border-bottom-w
         <thead><tr><th>Поле</th><th>Что даёт</th></tr></thead>
         <tr><td>Проект</td><td>Клиент или команда. Подставляет людей, термины и автозамены проекта.</td></tr>
         <tr><td>Тема</td><td>Попадает в название папки и в заголовок расшифровки.</td></tr>
-        <tr><td>Участники</td><td>Собеседники через запятую, по порядку, как начали говорить. Sozvon подсказывает людей с прошлых звонков проекта.</td></tr>
+        <tr><td>Участники</td><td>Собеседники через запятую, по порядку, как начали говорить. Sozvon подсказывает людей с прошлых звонков проекта. Можно назвать только тех, кого знаешь: остальных Sozvon разделит по голосам сам.</td></tr>
         <tr><td>Ключевые слова</td><td>Имена, продукты и жаргон этого звонка, чтобы модель писала их правильно.</td></tr>
         <tr><td>Язык</td><td>Языки этого звонка, если они отличаются от обычных.</td></tr>
         <tr><td>Саммари</td><td>Делать ли саммари для этого звонка.</td></tr>
@@ -570,6 +570,7 @@ kbd { font: 500 13px var(--sans); border: 1px solid var(--rule); border-bottom-w
       <p>Модель меняется в «Настройки», вкладка «Распознавание». Новая модель скачивается один раз. Разбивка по голосам (pyannote, 31 МБ) ставится вместе с приложением для любой модели.</p>
       <p><b>Две модели: Whisper и GigaAM для русского.</b> Если выбрана модель Whisper, мастер и «Настройки → Распознавание» предлагают вторую модель для русского («Русские разговоры через GigaAM», ещё 0,2 ГБ). Whisper определяет язык каждой дорожки, русские уходят в GigaAM, остальные остаются на Whisper. У проекта можно задать язык звонков: при выборе проекта в окне звонка язык подставится сам, а за ним и модель. В окне звонка видно, какую модель значит «Авто», и можно выбрать другую из скачанных для этого звонка.</p>
       <p><b>Несколько языков.</b> В «Языках звонков» можно отметить несколько: язык определяется для каждой дорожки. Если собеседники переходят с языка на язык посреди разговора, включи «Язык может меняться посреди речи», тогда язык определяется для каждой фразы, это медленнее на 20-30%.</p>
+      <p><b>Если звонок был на другом языке.</b> Когда выбран один язык, Sozvon всё равно проверяет, на каком языке говорили. Если звонок явно на другом, например на английском, а выбран только русский, в карточке появится полоса «Похоже, звонок на английском. Расшифровано как русский.» «Расшифровать заново» расшифрует его с обоими языками, «Добавить английский» добавит его в языки звонков, чтобы следующие звонки определяли его сами, «×» скроет подсказку.</p>
 
       <h2 id="summary">Саммари</h2>
       <p>Саммари пишется на языке разговора: коротко о звонке, решения, задачи с исполнителями, открытые вопросы. Его делает помощник, который уже стоит у тебя:</p>
@@ -1064,7 +1065,7 @@ kbd { font: 500 13px var(--sans); border: 1px solid var(--rule); border-bottom-w
         <thead><tr><th>Field</th><th>What it gives</th></tr></thead>
         <tr><td>Project</td><td>A client or team. Brings in the project’s people, terms and fixes.</td></tr>
         <tr><td>Topic</td><td>Goes into the folder name and the transcript title.</td></tr>
-        <tr><td>Participants</td><td>The other people, comma-separated, in the order they first speak. Sozvon suggests people from the project’s earlier calls.</td></tr>
+        <tr><td>Participants</td><td>The other people, comma-separated, in the order they first speak. Sozvon suggests people from the project’s earlier calls. You can name only the people you know: Sozvon tells the others apart by voice.</td></tr>
         <tr><td>Keywords</td><td>Names, products and jargon from this call, so the model spells them right.</td></tr>
         <tr><td>Language</td><td>This call’s languages, if they differ from your usual ones.</td></tr>
         <tr><td>Summary</td><td>Whether to write a summary for this call.</td></tr>
@@ -1278,6 +1279,7 @@ kbd { font: 500 13px var(--sans); border: 1px solid var(--rule); border-bottom-w
       <p>Switch in Settings, Recognition tab. A new model downloads once. Speaker separation (pyannote, 31 MB) ships with the app for every model.</p>
       <p><b>Two models: Whisper and GigaAM for Russian.</b> With a Whisper model chosen, setup and Settings → Recognition offer a second model for Russian ("Russian conversations with GigaAM", 0.2 GB more). Whisper detects each track's language, Russian tracks go to GigaAM, the rest stay on Whisper. A project can have its own call language: picking the project in the call window sets the language, and the model follows. The call window shows which model Auto means and lets you pick another downloaded one for that call.</p>
       <p><b>Several languages.</b> Pick several in Call languages and the language is detected per track. If people switch languages mid-conversation, turn on mid-sentence switching: the language is then detected per phrase, 20-30% slower.</p>
+      <p><b>When a call was in another language.</b> With one language chosen, Sozvon still checks what was spoken. If the call was clearly in another one, say English with only Russian chosen, the card says “This call sounds like it is in English. It was transcribed as Russian.” “Transcribe Again” transcribes it with both languages, “Add English” adds it to the call languages so later calls detect it, “×” hides the hint.</p>
 
       <h2 id="en-summary">Summaries</h2>
       <p>Summaries are written in the language of the call: overview, decisions, action items with owners, open questions. They come from an assistant you already have:</p>
