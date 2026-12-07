@@ -103,6 +103,7 @@ public sealed partial class CallRepository(Func<string> callsFolder, string data
             SummaryWarning = Warning(root, "summary"),
             TrimBlock = call.TrimBlock,
             TrimHint = call.TrimHint,
+            LanguageHint = call.LanguageHint,
         };
     }
 

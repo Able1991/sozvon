@@ -9,6 +9,7 @@ using Sozvon.Core.Automation;
 using Sozvon.Core.Calls;
 using Sozvon.Core.Engine;
 using Sozvon.Core.Foundation;
+using Sozvon.Core.Settings;
 
 namespace Sozvon.App.Recording;
 
@@ -194,6 +195,23 @@ public sealed partial class RecordingController
         var initial = CallFile.Info(call, fallback: _engine.NewCall());
         var pending = PendingInfo.IsPending(call);
         Ask(new CallInfoRequest(initial, Loc.L("О чём был звонок?"), Loc.L("Расшифровать"), AllowLater: pending), answer => Apply(dir, answer));
+    }
+
+    /// <summary>
+    /// Transcribe again with these languages and the answers the call already has, without the form (the language hint's
+    /// button: the click was the question), as on the Mac. A call waiting for its description gets the form.
+    /// </summary>
+    public void Retranscribe(string dir, IReadOnlyList<SpeechLanguage> languages)
+    {
+        var call = CallFile.Read(dir);
+        if (PendingInfo.IsPending(call))
+        {
+            Retranscribe(dir);
+            return;
+        }
+        var info = CallFile.Info(call, fallback: _engine.NewCall());
+        info.Languages = languages;
+        Apply(dir, new CallInfoAnswer.Transcribe(info));
     }
 
     /// <summary>

@@ -181,6 +181,43 @@ public sealed class CallActions(string dataDir, EngineSettings engine, Func<Reco
         }
     }
 
+    /// <summary>"×" on the "sounds like English" hint: never shown again for this call.</summary>
+    public void DismissLanguageHint(CallRecord call)
+    {
+        if (!call.IsDemo && LanguageHint.Dismiss(call.Folder))
+        {
+            Changed?.Invoke(null);
+        }
+    }
+
+    /// <summary>Settings already detect the heard language (or any): the hint offers no "Add to Settings".</summary>
+    public bool LanguageInSettings(LanguageHint hint) => engine.Languages is var l && (l.Count == 0 || l.Contains(hint.Heard));
+
+    /// <summary>"Add English" on the language hint: later calls detect it among the set languages.</summary>
+    public void AddHeardLanguageToSettings(CallRecord call)
+    {
+        if (call.LanguageHint is { } hint && engine.AddLanguage(hint.Heard))
+        {
+            Changed?.Invoke(null);
+        }
+    }
+
+    /// <summary>
+    /// "Transcribe again" on the language hint: the call's languages plus the heard one, no form (the click was the
+    /// question); a call waiting for its description gets the form.
+    /// </summary>
+    public bool TranscribeWithHeardLanguage(CallRecord call)
+    {
+        if (call.LanguageHint is not { } hint || IsBusy(call) || IsRecording(call) || recording() is not { } controller)
+        {
+            return false;
+        }
+        var languages = CallFile.Read(call.Folder).Text("languages") is { } raw ? SpeechLanguages.Parse(raw) : [];
+        controller.Retranscribe(call.Folder, hint.Adding(languages));
+        Changed?.Invoke(null);
+        return true;
+    }
+
     /// <summary>"Remove from queue": back to how it was before.</summary>
     public void RemoveFromQueue(CallRecord call)
     {

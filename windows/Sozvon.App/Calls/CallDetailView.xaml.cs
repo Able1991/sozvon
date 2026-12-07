@@ -224,6 +224,7 @@ public sealed partial class CallDetailView : UserControl
         }
         ShowBanner(call);
         ShowTrimHint(call);
+        ShowLanguageHint(call);
         ShowVoices(call);
         NoSummaryText.Visibility = call.HasSummary ? Visibility.Collapsed : Visibility.Visible;
         NoTranscriptText.Visibility = call.HasTranscript ? Visibility.Collapsed : Visibility.Visible;
@@ -702,6 +703,8 @@ public sealed partial class CallDetailView : UserControl
     {
         var banner = call.Banner;
         StatusBar.IsOpen = banner.Kind != CallBannerKind.None;
+        // Collapsed too: a closed InfoBar still takes the panel's spacing, a gap between the hints around it.
+        StatusBar.Visibility = StatusBar.IsOpen ? Visibility.Visible : Visibility.Collapsed;
         StatusBar.Title = banner.Title;
         StatusBar.Message = banner.Message;
         StatusBar.Severity = banner.Kind switch
@@ -730,6 +733,53 @@ public sealed partial class CallDetailView : UserControl
         TrimHintBar.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         TrimHintBar.IsOpen = show;
         TrimHintBar.Title = hint is null ? "" : TrimPanel.HintText(hint);
+    }
+
+    /// <summary>"Похоже, звонок на английском." while the call is not busy and the trim panel is not open.</summary>
+    private void ShowLanguageHint(CallDetailViewModel call)
+    {
+        var hint = call.Call.LanguageHint;
+        var show = hint is not null && !TrimShown && !call.Actions.IsBusy(call.Call) && !call.Actions.IsRecording(call.Call);
+        LanguageHintBar.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        LanguageHintBar.IsOpen = show;
+        if (hint is null)
+        {
+            return;
+        }
+        LanguageHintBar.Title = L("Похоже, звонок %@.", L(LanguageHint.InKey(hint.Heard)));
+        LanguageHintBar.Message = L("Расшифровано как %@.", L(LanguageHint.LowerKey(hint.Set)));
+        var inSettings = call.Actions.LanguageInSettings(hint);
+        LanguageHintAddButton.Visibility = inSettings ? Visibility.Collapsed : Visibility.Visible;
+        LanguageHintAddButton.Content = L("Добавить %@", L(LanguageHint.LowerKey(hint.Heard)));
+        ToolTipService.SetToolTip(LanguageHintAddButton,
+            L("Добавить %@ в языки звонков в настройках: следующие звонки сами определят язык", L(LanguageHint.LowerKey(hint.Heard))));
+        ToolTipService.SetToolTip(LanguageHintTranscribeButton,
+            L("Расшифровать этот звонок с языками %@ и %@", L(LanguageHint.LowerKey(hint.Set)), L(LanguageHint.LowerKey(hint.Heard))));
+    }
+
+    private void OnLanguageHintAdd(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is { } call)
+        {
+            call.Actions.AddHeardLanguageToSettings(call.Call);
+            ShowLanguageHint(call);
+        }
+    }
+
+    private void OnLanguageHintTranscribe(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is { } call)
+        {
+            call.Actions.TranscribeWithHeardLanguage(call.Call);
+        }
+    }
+
+    private void OnLanguageHintClosed(InfoBar sender, object args)
+    {
+        if (ViewModel is { } call)
+        {
+            call.Actions.DismissLanguageHint(call.Call);
+        }
     }
 
     /// <summary>"Names right?" with the speakers to remember, and what the last voice run did.</summary>

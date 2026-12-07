@@ -51,6 +51,9 @@ public sealed class Call
     /// <summary>The "quiet at the start or end" hint; null when there is none (dismissed, not measured, under a minute).</summary>
     public TrimHint? TrimHint { get; set; }
 
+    /// <summary>One language was set but the call sounded like another (<see cref="Calls.LanguageHint"/>); null when not.</summary>
+    public LanguageHint? LanguageHint { get; set; }
+
     /// <summary>Why Trim is off now: busy (recording, queued, processing, trimming) comes first.</summary>
     public TrimUnavailable? TrimUnavailable(bool busy) => busy ? Calls.TrimUnavailable.Busy : TrimBlock;
 
@@ -160,6 +163,7 @@ public sealed class Call
         FillFromFolderName(Path.GetFileName(Dir), projects.ContainsKey(Info.Profile) || c.Text("project_title") is { Length: > 0 });
         TrimBlock = Trim.Unavailable(c, HasAudio, busy: false);
         TrimHint = Trim.Hint(c, Duration);
+        LanguageHint = LanguageHint.From(c);
     }
 
     /// <summary>

@@ -26,6 +26,10 @@ public sealed partial class FlowPanel : Panel
         double x = 0, y = 0, rowHeight = 0, widest = 0;
         foreach (var child in Children)
         {
+            if (child.Visibility == Visibility.Collapsed)
+            {
+                continue; // no room and no spacing for a hidden button
+            }
             if (!arrange)
             {
                 child.Measure(new Size(limit, double.PositiveInfinity));

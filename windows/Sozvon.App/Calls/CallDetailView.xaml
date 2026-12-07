@@ -216,6 +216,19 @@
                     </InfoBar.ActionButton>
                 </InfoBar>
 
+                <!-- "Похоже, звонок на английском. Расшифровано как русский.", as on the Mac; × never shows it for this call again. -->
+                <InfoBar x:Name="LanguageHintBar" Severity="Informational" IsClosable="True" Visibility="Collapsed"
+                         CloseButtonClick="OnLanguageHintClosed" AutomationProperties.AutomationId="language-hint">
+                    <InfoBar.Content>
+                        <!-- Wraps: at a narrow card a button goes to the next line instead of being cut off. -->
+                        <rec:FlowPanel Margin="0,0,0,12">
+                            <Button x:Name="LanguageHintAddButton" Click="OnLanguageHintAdd" AutomationProperties.AutomationId="language-hint-add" />
+                            <Button x:Name="LanguageHintTranscribeButton" Content="{s:L K='Расшифровать заново'}" Click="OnLanguageHintTranscribe"
+                                    AutomationProperties.AutomationId="language-hint-retranscribe" />
+                        </rec:FlowPanel>
+                    </InfoBar.Content>
+                </InfoBar>
+
                 <!-- Notes come first: what the user wrote down matters more than what the model made of the call. -->
                 <StackPanel x:Name="NotesSection" Spacing="8">
                     <Grid>

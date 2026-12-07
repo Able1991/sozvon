@@ -100,6 +100,18 @@ Status: **done** (checked on a real Windows machine), **synthetic** (a real run,
 | Time estimate: speed.json from runs of calls of 10 min or more, the last 10 per model; «В очереди · ≈ 12 мин» in the list, «Расшифровка… осталось ≈ 5 мин» and «Очередь: ≈ 1 ч» in the tray | tests of the numbers; real: after a few long calls, needs Boris |
 | Quiet tray icon while recording (Settings, Recording) | by code; real: needs Boris |
 
+## Language hint, typed names as a minimum (main 858c56d, 0.1.9)
+
+| Case | Status |
+|---|---|
+| Engine: with one call language and Whisper, call.json `language_hint` {"set", "heard"}; none for a call in the set language | engine tests; real Turbo run on a synthetic English call (SAPI voice) with `--language ru`: `{"set": "ru", "heard": "en"}`, the Russian call: none |
+| Engine: typed names give pyannote `min_speakers`, `--speakers` still `num_speakers` | engine tests (the Windows ONNX fallback around the run kept) |
+| Card hint «Похоже, звонок на английском. Расшифровано как русский.», hidden while busy, after «×» (`language_hint_dismissed`), when the call's languages have the heard one or detect any | Core tests; test instance: shown, hidden after × and still hidden after a restart |
+| «Добавить английский»: the call languages in Settings get it, the button goes away; hidden when Settings already have it or detect any | test instance: settings.json `CallLanguagesChoice` "ru" → "ru,en" |
+| «Расшифровать заново»: the queue with the call's languages plus the heard one, no form; a call waiting for its description gets the form | test instance: queued at once, the run went with `ru,en`, the hint gone afterwards |
+| «Расшифровка готова» notification adds «Похоже, звонок на английском» | Core test of the line |
+| Labels whole: light and dark, Russian and English, default window and a 960 px window (the buttons wrap to a second line) | test instance screenshots |
+
 ## Capture: devices and failures
 
 Checked by tests with fake devices and real ffmpeg, plus a read-only scan of this laptop's outputs. Nothing here changed a Windows setting, so every row that needs a device plugged, pulled or switched is on Boris's manual list.

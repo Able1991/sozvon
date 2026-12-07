@@ -42,6 +42,9 @@ public sealed record CallRecord
     /// <summary>"Quiet at the start or end": the handles the trim panel opens with, or null.</summary>
     public Sozvon.Core.Calls.TrimHint? TrimHint { get; init; }
 
+    /// <summary>"Похоже, звонок на английском": the language the call sounded like, or null.</summary>
+    public Sozvon.Core.Calls.LanguageHint? LanguageHint { get; init; }
+
     /// <summary>Why Trim is off now: busy comes first.</summary>
     public Sozvon.Core.Calls.TrimUnavailable? TrimUnavailable(bool busy) => busy ? Sozvon.Core.Calls.TrimUnavailable.Busy : TrimBlock;
 

@@ -34,6 +34,21 @@ public sealed class EngineSettings(AppSettings settings, string envFile)
     public IReadOnlyList<SpeechLanguage> Languages =>
         settings.CallLanguagesChoice is { } chosen ? SpeechLanguages.Parse(chosen) : Wizard.Languages;
 
+    /// <summary>
+    /// "Добавить английский" on the language hint: later calls detect it among the set languages. Nothing when the
+    /// languages already have it or detect any. Settings save themselves on the change.
+    /// </summary>
+    public bool AddLanguage(SpeechLanguage language)
+    {
+        var now = Languages;
+        if (now.Count == 0 || now.Contains(language))
+        {
+            return false;
+        }
+        settings.CallLanguagesChoice = SpeechLanguages.Serialize(SpeechLanguages.Toggling(language, now.ToList()));
+        return true;
+    }
+
     public bool LanguageSwitch => settings.LanguageSwitchingChoice ?? Wizard.LanguageSwitch;
 
     public Assistant Assistant => settings.SummaryAssistantChoice ?? Wizard.Assistant;

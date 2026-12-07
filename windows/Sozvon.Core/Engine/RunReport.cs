@@ -28,7 +28,7 @@ public static class RunReport
         }
         return run.Outcome switch
         {
-            RunOutcome.Ok => Done(run.Dir, name, L, OrLog),
+            RunOutcome.Ok => Done(run.Dir, name, l, OrLog),
             RunOutcome.NoAudio => new(L("В записи нет звука"), L("Ни одна дорожка не записалась. Проверь доступ к микрофону в параметрах Windows.")),
             RunOutcome.EngineBroken broken => new(L("Движок сломан"), OrLog(broken.Message)),
             RunOutcome.ModelMissing missing => new(L("Модель не скачана"), OrLog(missing.Message)),
@@ -37,18 +37,24 @@ public static class RunReport
         };
     }
 
-    private static RunNotice Done(string dir, string name, Func<string, string> L, Func<string, string> orLog)
+    private static RunNotice Done(string dir, string name, Func<string, object[], string> l, Func<string, string> orLog)
     {
+        string L(string key) => l(key, []);
         if (!File.Exists(Path.Combine(dir, "transcript.md"))) return new(L("Не получилось расшифровать"), L("Движок не оставил transcript.md"));
         string? why;
+        LanguageHint? hint = null;
         try
         {
-            why = CallWarnings.Summary(CallFile.Read(dir));
+            var call = CallFile.Read(dir);
+            why = CallWarnings.Summary(call);
+            hint = LanguageHint.From(call);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             why = null;
         }
-        return why is null ? new(L("Расшифровка готова"), name) : new(L("Готово, но саммари не получилось"), orLog(why));
+        // "Похоже, звонок на английском" in the line, as on the Mac: the card offers to transcribe it again.
+        var line = hint is null ? name : l("%@. Похоже, звонок %@", [name, L(LanguageHint.InKey(hint.Heard))]);
+        return why is null ? new(L("Расшифровка готова"), line) : new(L("Готово, но саммари не получилось"), orLog(why));
     }
 }
