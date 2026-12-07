@@ -62,9 +62,11 @@ def onnx_track(wav: Path, data_dir, model: str, replacements: list) -> list:
 
 
 def transcribe_tracks(tracks: dict, *, data_dir, model: str, model_path: str | None, allowed,
-                      switch: bool, prompts: Prompts, log: Log, ru_model: str | None = None) -> tuple[dict, dict]:
+                      switch: bool, prompts: Prompts, log: Log, ru_model: str | None = None,
+                      heard: dict | None = None) -> tuple[dict, dict]:
     """All tracks. -> ({key: segments}, {key: track language}). ru_model: Russian tracks go to it (an onnx model),
-    the others stay on Whisper."""
+    the others stay on Whisper. heard: with one language allowed, each track is still checked, and a track clearly
+    in another offered language is put here as {key: (lang, share)}; the transcription stays in the allowed one."""
     segs, langs = {}, {}
     if asr_onnx.is_onnx(model):
         log(t("log_onnx_no_prompt", model=model))
@@ -81,6 +83,15 @@ def transcribe_tracks(tracks: dict, *, data_dir, model: str, model_path: str | N
         audio = None
         if allowed and len(allowed) == 1:
             lang = allowed[0]
+            if heard is not None:
+                try:
+                    other = langid.other_language(langid.track_probs(langid.load_audio(wav), det.probs), lang)
+                except Exception as ex:  # noqa: BLE001  only a hint: the transcription goes on without it
+                    log(t("log_lang_check_failed", track=key, err=ex))
+                    other = None
+                if other:
+                    heard[key] = other
+                    log(t("log_lang_heard", track=key, lang=other[0], share=other[1], set=lang))
         else:
             audio = langid.load_audio(wav)
             lang, share = langid.detect_track(audio, allowed, det.probs)
