@@ -91,6 +91,8 @@ MESSAGES = {
                          "speaker names: not sure, keeping “{speaker}”"),
     "log_waiting_for_run": ("этот звонок ещё обрабатывает другой запуск, жду, пока он закончится",
                             "another run is still processing this call, waiting for it to end"),
+    "log_stop_event_failed": ("не удалось ждать событие остановки SOZVON_STOP_EVENT ({name}): этот запуск можно только прервать",
+                              "cannot wait for the stop event SOZVON_STOP_EVENT ({name}): this run can only be killed"),
     "log_names_error": ("имена собеседников: ошибка помощника ({err}), имена по порядку",
                         "speaker names: assistant error ({err}), names in order of appearance"),
     "log_voice_match": ("голос: {speaker} → {name} ({score:.2f})", "voice: {speaker} → {name} ({score:.2f})"),
@@ -123,6 +125,18 @@ MESSAGES = {
     "err_model_missing": ("модель {model} не скачана", "model {model} is not downloaded"),
     "err_ffmpeg": ("ffmpeg не смог прочитать {file}: {err}", "ffmpeg could not read {file}: {err}"),
     "err_engine": ("движок повреждён: {err}", "the engine is broken: {err}"),
+    "log_assistant_unverified": ("{name} на Windows не проверен на настоящем CLI. Заявленная его производителем песочница может работать "
+                                 "не так, как на macOS. Текст звонка уходит этому ассистенту, и защита от вредных инструкций в нём зависит от него",
+                                 "{name} has not been checked on Windows with the real CLI. The sandbox its maker describes may not work as on macOS. "
+                                 "The text of the call goes to this assistant, and protection from harmful instructions in it depends on the assistant"),
+    "log_cursor_no_file_sandbox": ("Cursor: файловой песочницы на Windows может не быть",
+                                   "Cursor: there may be no file sandbox on Windows"),
+    "log_whisper_device": ("Whisper: {device}, {compute}", "Whisper: {device}, {compute}"),
+    "log_onnx_embedding_failed": ("разбивка по голосам: ONNX не справился ({err}), начинаю заново на torch",
+                                  "speaker separation: ONNX failed ({err}), starting over on torch"),
+    "log_gpu_stage_failed": ("{stage}: видеокарта не справилась ({err}), продолжаю на процессоре",
+                             "{stage}: the GPU failed ({err}), going on with the CPU"),
+    "llm_no_discovery": ("поиск проектов на Windows пока недоступен", "finding projects is not available on Windows yet"),
     "err_trim_short": ("после обрезки должно остаться не меньше {n} с", "at least {n} s must remain after trimming"),
     "err_trim_range": ("отрезок {start:.1f}..{end:.1f} с выходит за звонок длиной {length:.1f} с",
                        "the range {start:.1f}..{end:.1f} s lies outside the call of {length:.1f} s"),
@@ -327,11 +341,22 @@ MESSAGES = {
     "err_json_not_object": ("ожидался JSON-объект", "a JSON object was expected"),
 }
 
+# Texts that name an OS setting differ by platform; macOS keeps the texts above.
+WINDOWS = {
+    "err_no_audio": ("в записи нет звука ни на одной дорожке (проверь доступ к микрофону в Параметрах Windows)",
+                     "the recording has no sound on any track (check microphone access in Windows Settings)"),
+    "err_cursor_no_sandbox": ("На этом компьютере не работает песочница Cursor, а без неё Sozvon не запускает Cursor. Выбери Claude или Codex в настройках",
+                              "Cursor's sandbox does not run on this computer, and Sozvon does not use Cursor without it. Choose Claude or Codex in Settings"),
+    "llm_update_codex": ("npm i -g @openai/codex", "npm i -g @openai/codex"),
+}
+
+
 def lang() -> str:
     """ru if the app is in Russian; otherwise en."""
     return "ru" if (os.environ.get("SOZVON_UI_LANG") or "ru").lower().startswith("ru") else "en"
 
 
 def t(key: str, **kw) -> str:
-    ru, en = MESSAGES[key]
+    from . import platform_support
+    ru, en = (WINDOWS if platform_support.SYSTEM == "win32" else {}).get(key) or MESSAGES[key]
     return (ru if lang() == "ru" else en).format(**kw)

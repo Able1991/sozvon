@@ -19,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import models, paths
+from . import accel, models, paths, platform_support
 
 SR = 16000
 CHUNK = 30 * SR            # model input length; memory stays bounded for any call length
@@ -93,6 +93,8 @@ class _Model:
         import torch
 
         from .localvqe.model import LocalVQE
+        if platform_support.SYSTEM == "win32":
+            accel.apply_thread_limit()
         # weights_only: no pickled code runs, and the file was checked against its SHA-256 before this.
         ck = torch.load(path, map_location="cpu", weights_only=True)  # nosemgrep: trailofbits.python.pickles-in-pytorch.pickles-in-pytorch
         cfg = ck["model_config"]
@@ -103,8 +105,8 @@ class _Model:
                        n_freqs=cfg["n_freqs"]).eval()
         net.load_state_dict(ck["model_state_dict"])
         net.align.fold_temperature()
-        net.align.forward = functools.partial(lean_align, net.align)
-        self.device = "mps" if torch.backends.mps.is_available() else "cpu"
+        net.align.forward = functools.partial(lean_align, net.align)   # on the CPU, MPS and CUDA alike
+        self.device = accel.torch_device("echo")
         self.net = net.to(self.device)
         self.torch = torch
 
@@ -209,13 +211,22 @@ def apply(mic_path: Path, ref_path: Path, classic: Path, track, thr: float) -> s
         weights, state = weights_state()
         if weights is None:
             return state
-        model = _Model(weights)
         m, r, c = aec._Reader(mic_path), aec._Reader(ref_path), aec._Reader(classic)
-        enhance(m, r, c, tmp, track, thr, model)
+
+        def work():
+            nonlocal model
+            model = _Model(weights)
+            enhance(m, r, c, tmp, track, thr, model)
+
+        def drop():
+            nonlocal model
+            model = None
+
+        accel.with_cpu_fallback("echo", work, drop=drop)
         for f in (m, r, c):
             f.close()
         m = r = c = None
-        os.replace(tmp, classic)
+        platform_support.replace_file(tmp, classic)
         return "ok"
     except Exception as ex:  # noqa: BLE001  the classic output stays
         return f"error: {ex!r}"[:300]
@@ -230,12 +241,4 @@ def apply(mic_path: Path, ref_path: Path, classic: Path, track, thr: float) -> s
 
 def _free_gpu() -> None:
     """The rest of the run (Whisper, pyannote) needs the GPU memory the model held."""
-    try:
-        import gc
-
-        import torch
-        gc.collect()
-        if torch.backends.mps.is_available():
-            torch.mps.empty_cache()
-    except Exception:  # noqa: BLE001  cleanup only
-        pass
+    accel.release()

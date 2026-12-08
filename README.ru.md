@@ -82,6 +82,8 @@
 
 **Обновления** приходят сами: раз в день Sozvon скачивает новую версию в фоне и ставит её, когда нет записи, звонка и открытых окон. Версии до 0.1.2 один раз обнови вручную.
 
+**Windows (предварительная версия).** Скачай [SozvonApp-win-Setup.exe](https://github.com/Able1991/sozvon/releases/latest/download/SozvonApp-win-Setup.exe) и запусти. Установщик пока не подписан: если браузер пишет, что файл скачивают редко, выбери «Сохранить», а на окне «Система Windows защитила ваш компьютер» нажми «Подробнее», потом «Выполнить в любом случае». Это только при первой установке, обновления приходят сами. Нужна Windows 10 (2004 и новее) или 11 на x64, права администратора не нужны. Подробнее в [документации](https://able1991.github.io/sozvon/docs.html#windows).
+
 **Требования:** Mac на Apple Silicon (M1 и новее), macOS 15 Sequoia или новее. Для саммари и поиска проектов: установленный [Claude Code](https://claude.com/code), [Codex CLI](https://github.com/openai/codex), [Cursor CLI](https://cursor.com/cli), [OpenCode](https://opencode.ai) или [ZCode](https://zcode.z.ai), необязательно. Если помощник показан как «не установлен», в мастере и в «Настройки → Ассистенты» есть «Как установить помощника» с командой для каждого: `curl -fsSL https://claude.ai/install.sh | bash`, `brew install --cask codex`, `curl https://cursor.com/install -fsS | bash`, `brew install opencode`, `brew install --cask zcode`. Sozvon ищет их в `~/.local/bin` и в папках Homebrew, копию из npm под nvm он не найдёт.
 
 <p align="center">
@@ -99,6 +101,18 @@
 | Whisper Small | 0,5 ГБ | 99 | Для Mac с 8 ГБ памяти |
 | GigaAM v3 (Сбер) | 0,2 ГБ | русский | Лёгкая и быстрая, без словаря проектов |
 | Parakeet v3 (NVIDIA) | 0,7 ГБ | 25 европейских | Очень быстрая, без словаря проектов |
+
+**На Windows.** Тот же звонок на 75 минут, ноутбук с Intel Core i7-8750H (6 ядер), 16 ГБ памяти и NVIDIA GeForce GTX 1070 Max-Q (8 ГБ), Windows 11. Пик памяти: рабочий набор движка и его дочерних процессов; видеопамять: сколько прогон занял на видеокарте.
+
+| Модель | С ускорением NVIDIA: время | память | видеопамять | Только процессор: время | память |
+|---|---|---|---|---|---|
+| **Whisper Turbo** | 56 мин | 3,8 ГБ | 3,5 ГБ | 170 мин | 4,6 ГБ |
+| Whisper Large v3 | 148 мин¹ | 5,9 ГБ | 6,9 ГБ | не мерили | |
+| Whisper Small | 31 мин | 4,8 ГБ | 1,3 ГБ | 119 мин | 4,4 ГБ |
+| GigaAM v3 | 25 мин² | 2,0 ГБ | 1,0 ГБ | 89 мин | 1,9 ГБ |
+| Parakeet v3 | 29 мин² | 3,7 ГБ | 1,0 ГБ | 91 мин | 3,6 ГБ |
+
+¹ Часть прогона компьютер был занят другой работой. ² GigaAM и Parakeet всегда распознают на процессоре, видеокарта убирает эхо и разбивает по голосам. На одном процессоре около 65 минут каждого прогона заняла разбивка по голосам; более быстрая модель голосов для процессора (теперь её ставит мастер) сокращает эту часть примерно на 40 %.
 
 Разбивка по голосам: [pyannote](https://github.com/pyannote/pyannote-audio) (31 МБ, ставится вместе с приложением). Модель меняется в «Настройки → Распознавание». Там же «Расшифровывать с низким приоритетом»: расшифровка уступает другим программам.
 
@@ -207,4 +221,4 @@ SLOW=1 ./test.sh       # плюс сквозные тесты на настоя�
 
 ## Лицензия
 
-MIT. Модели: Whisper (MIT), pyannote (MIT, CC BY 4.0), GigaAM (MIT), Parakeet (CC BY 4.0), LocalVQE (Apache 2.0).
+MIT. Модели: Whisper (MIT), pyannote (MIT, CC BY 4.0), GigaAM (MIT), Parakeet (CC BY 4.0), LocalVQE (Apache 2.0). Движок для Windows использует конвертации Whisper для faster-whisper (MIT); `engine/sozvon_engine/assets/whisper-tokenizer.json` это токенайзер Whisper из `Systran/faster-whisper-small` (MIT). На процессоре движок для Windows может использовать экспорт в ONNX модели голосовых отпечатков WeSpeaker ResNet34-LM (авторы: Hongji Wang и др., CC BY 4.0, из `pyannote/wespeaker-voxceleb-resnet34-LM`).

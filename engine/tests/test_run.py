@@ -1,5 +1,4 @@
 """bin/process_call.py: call.json as the source of truth, exit codes and the RESULT line (with fakes)."""
-import fcntl
 import json
 import os
 import subprocess
@@ -10,8 +9,9 @@ from pathlib import Path
 
 import pytest
 
+from sozvon_engine import platform_support
 from conftest import fake_model
-from sozvon_engine import audio, llm, prompt, whisper
+from sozvon_engine import audio, i18n, llm, prompt, whisper
 from sozvon_engine.pipeline import run, speakers, tracks, transcribe
 
 
@@ -236,7 +236,7 @@ def test_bin_script_runs_standalone(tmp_path):
     r = subprocess.run([sys.executable, str(engine / "bin" / "process_call.py"), str(tmp_path / "nope")],
                        capture_output=True, text=True, timeout=120,
                        env={"PATH": "/usr/bin:/bin", "SOZVON_DATA_DIR": str(tmp_path), "SOZVON_UI_LANG": "en",
-                            "HOME": str(tmp_path)})
+                            "HOME": str(tmp_path), **({"SYSTEMROOT": os.environ["SYSTEMROOT"], "USERPROFILE": str(tmp_path)} if os.name == "nt" else {})})
     assert r.returncode == 2, r.stderr
     assert r.stdout.strip().splitlines()[-1].startswith("RESULT: error 2 call folder not found")
 
@@ -536,6 +536,18 @@ def test_summary_off_or_no_assistant_is_not_a_warning(tmp_path, capsys, fakes, m
     assert _warnings(d) is None
 
 
+def test_a_chosen_assistant_that_is_missing_is_a_summary_warning(tmp_path, capsys, fakes, monkeypatch):
+    # Codex chosen in Settings, then uninstalled: the summary asked for in the form must not vanish without a word.
+    monkeypatch.setenv("SOZVON_LLM", "codex")
+    monkeypatch.setattr(llm, "backend", lambda settings=None: (None, None))
+    d = make_call(tmp_path, {"id": "2026-11-04 15-01"})
+    assert run.main([str(d), "--no-diarize"]) == 0
+    c = json.loads((d / "call.json").read_text())
+    assert c["status"] == "done"
+    assert _warnings(d) == [{"step": "summary", "error": i18n.t("err_no_assistant")}]
+    assert i18n.t("err_no_assistant") in capsys.readouterr().err
+
+
 def test_a_clean_run_removes_old_warnings(tmp_path, capsys, fakes):
     old = [{"step": "summary", "error": "x"}]
     d = make_call(tmp_path, {"id": "2026-11-04 15-01", "warnings": old})
@@ -604,6 +616,8 @@ def _alive(pid: int) -> bool:
     return True
 
 
+# os.kill(pid, 0) sends Ctrl+C on Windows; test_platform_win32.py has the same case with real processes.
+@pytest.mark.skipif(os.name == "nt", reason="POSIX process groups (Windows: test_platform_win32.py)")
 def test_engine_and_its_workers_die_with_the_app():
     app = subprocess.Popen([sys.executable, "-c", _APP, _ORPHAN], stdout=subprocess.PIPE, text=True,
                            cwd=Path(__file__).resolve().parent.parent)
@@ -622,8 +636,8 @@ def test_engine_and_its_workers_die_with_the_app():
 
 
 def _hold(d):
-    fd = os.open(d, os.O_RDONLY)
-    fcntl.flock(fd, fcntl.LOCK_EX)
+    fd = platform_support.open_call_lock(d)
+    platform_support.lock_exclusive(fd)
     return fd
 
 
@@ -643,8 +657,8 @@ def test_second_run_on_a_call_waits_for_the_first(tmp_path, capsys, fakes):
 def test_run_releases_the_call_when_it_ends(tmp_path, capsys, fakes):
     d = make_call(tmp_path, {"schema": 1, "id": "x"})
     assert run.main([str(d), "--no-summary"]) == 0
-    fd = os.open(d, os.O_RDONLY)
-    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)  # raises if still held
+    fd = platform_support.open_call_lock(d)
+    assert platform_support.lock_exclusive(fd, wait=False), "still held"
     os.close(fd)
 
 
@@ -677,6 +691,7 @@ finally:
 """
 
 
+@pytest.mark.skipif(os.name == "nt", reason="terminate() is a hard kill on Windows (test_platform_win32.py: CTRL_BREAK)")
 def test_sigterm_removes_working_files(tmp_path):
     p = subprocess.Popen([sys.executable, "-c", _TERMINATED, str(tmp_path)], stdout=subprocess.PIPE, text=True,
                          cwd=Path(__file__).resolve().parent.parent)

@@ -68,7 +68,9 @@ class FakeHub:
         Path(local_dir, filename).write_text("weights")
 
 
-def test_whisper_models_get_the_speech_detector_too(tmp_path):
+def test_whisper_models_get_the_speech_detector_too(tmp_path, monkeypatch):
+    # The Windows Whisper files pin their hashes; the fake weights would not match them. This test is about the detector.
+    monkeypatch.setattr(install, "verify_files", lambda entry, d: None)
     hub = FakeHub()
     install.ensure_model(tmp_path, "turbo", hub)
     assert hub.repos[-1] == models.VAD["repo"]

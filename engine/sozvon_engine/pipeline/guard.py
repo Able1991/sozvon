@@ -7,12 +7,14 @@ app, and a run holds a lock on the call folder until it ends: the lock goes away
 import contextlib
 import os
 import signal
+import sys
 import threading
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
 from .. import platform_support
+from ..i18n import t
 
 
 # Held while a run commits a change that must not stop halfway (trim: the renames and the call.json write).
@@ -23,17 +25,20 @@ _commit = threading.Lock()
 def committing() -> Iterator[None]:
     """A step that must finish once begun: the parent watcher waits for it before it exits, and a SIGTERM that comes
     meanwhile takes effect (SystemExit 143) only when the step is done. SIGKILL still kills; outside the main thread
-    (where no signal handler can be set) only the watcher waits."""
+    (where no signal handler can be set) only the watcher waits. On Windows the app's stop comes as SIGBREAK (see
+    exit_on_sigterm), which waits the same way and then ends the run as a SIGTERM would."""
     pending: list[int] = []
-    old = None
+    deferred = [signal.SIGTERM] + ([signal.SIGBREAK] if platform_support.SYSTEM == "win32" else [])
+    old: dict = {}
     with _commit:
         if threading.current_thread() is threading.main_thread():
-            old = signal.signal(signal.SIGTERM, lambda signum, frame: pending.append(signum))
+            for sig in deferred:
+                old[sig] = signal.signal(sig, lambda signum, frame: pending.append(signal.SIGTERM))
         try:
             yield
         finally:
-            if old is not None:
-                signal.signal(signal.SIGTERM, old)
+            for sig, handler in old.items():
+                signal.signal(sig, handler)
     if pending:
         raise SystemExit(128 + pending[0])
 
@@ -49,7 +54,7 @@ def watch_parent(interval: float = 2.0) -> None:
         while platform_support.parent_pid() == parent:
             time.sleep(interval)
         _commit.acquire()  # never released: the process ends here
-        if os.getpgrp() == os.getpid():  # the app starts the engine as the leader of its own group
+        if platform_support.owns_process_group():  # the app starts the engine as the leader of its own group
             platform_support.kill_own_process_group()
         os._exit(1)
 
@@ -58,11 +63,33 @@ def watch_parent(interval: float = 2.0) -> None:
 
 def exit_on_sigterm() -> None:
     """SIGTERM (the app stopping a run) ends the run through its `finally` blocks, so the working files go too.
-    Exit code 143, as for any process killed by SIGTERM. Only the main thread can install it."""
+    Exit code 143, as for any process killed by SIGTERM. Only the main thread can install it.
+
+    Windows has no SIGTERM between processes, so CTRL_BREAK stands in for it. CTRL_BREAK reaches only a process started
+    with CREATE_NEW_PROCESS_GROUP that shares the sender's console, and an app with windows has no console: such an app
+    creates a named event and passes its name in SOZVON_STOP_EVENT, and signalling it does the same as CTRL_BREAK. Either
+    way the stop waits until the main thread is back in Python: it is delayed while native code or time.sleep runs."""
     def handler(signum, frame):
         raise SystemExit(128 + signum)
 
     signal.signal(signal.SIGTERM, handler)
+    if platform_support.SYSTEM == "win32":
+        signal.signal(signal.SIGBREAK, lambda signum, frame: handler(signal.SIGTERM, frame))
+        _stop_on_named_event(os.environ.get("SOZVON_STOP_EVENT"))
+
+
+def _stop_on_named_event(name: str | None) -> None:
+    """Windows: a thread waits on the event the app gave and raises the stop signal in this process. No name, no thread."""
+    if not name:
+        return
+
+    def wait():
+        if platform_support.wait_for_named_event(name):
+            signal.raise_signal(signal.SIGBREAK)
+        else:
+            print(t("log_stop_event_failed", name=name), file=sys.stderr, flush=True)
+
+    threading.Thread(target=wait, daemon=True).start()
 
 
 def lock_call(d: Path, on_wait: Callable[[], None] = lambda: None) -> int:
@@ -70,7 +97,7 @@ def lock_call(d: Path, on_wait: Callable[[], None] = lambda: None) -> int:
 
     The folder itself is locked: no extra file in it, and a rename does not matter.
     """
-    fd = os.open(d, os.O_RDONLY)
+    fd = platform_support.open_call_lock(d)
     if not platform_support.lock_exclusive(fd, wait=False):
         on_wait()
         platform_support.lock_exclusive(fd)

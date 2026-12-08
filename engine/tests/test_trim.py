@@ -209,21 +209,28 @@ def test_sigterm_during_the_commit_waits_for_call_json(tmp_path, monkeypatch):
     import signal
     from sozvon_engine.pipeline import guard
     d = make_call(tmp_path)
-    old = signal.getsignal(signal.SIGTERM)
+    # Windows: the app's stop is SIGBREAK (guard.exit_on_sigterm), and os.kill with SIGTERM would end the test run itself.
+    stop = signal.SIGBREAK if os.name == "nt" else signal.SIGTERM
+    old = signal.getsignal(stop)
+    old_term = signal.getsignal(signal.SIGTERM)
     guard.exit_on_sigterm()
     real = os.replace
     seen = []
 
     def replace(src, dst):
         seen.append(guard._commit.locked())  # the parent watcher waits for this lock before it exits
-        os.kill(os.getpid(), signal.SIGTERM)
+        if os.name == "nt":
+            signal.raise_signal(stop)
+        else:
+            os.kill(os.getpid(), stop)
         real(src, dst)
     monkeypatch.setattr(trim.os, "replace", replace)
     try:
         with pytest.raises(SystemExit) as e:
             trim.trim_call(d, 3.0, 27.0, now="2026-11-24T10:00:00Z")
     finally:
-        signal.signal(signal.SIGTERM, old)
+        signal.signal(stop, old)
+        signal.signal(signal.SIGTERM, old_term)
     assert e.value.code == 143
     assert seen and all(seen)
     c = json.loads((d / "call.json").read_text())

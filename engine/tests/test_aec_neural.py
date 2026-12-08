@@ -491,7 +491,7 @@ def test_the_loaded_model_aligns_without_the_per_delay_copies(tmp_path, monkeypa
 
 
 PEAK_SCRIPT = """
-import resource, sys
+import sys
 import numpy as np, torch
 from sozvon_engine import aec_neural
 from sozvon_engine.localvqe.model import LocalVQE
@@ -507,8 +507,25 @@ n = aec_neural.CHUNK + aec_neural.WARMUP   # the longest piece the engine ever s
 rng = np.random.default_rng(0)
 y = model.forward(0.05 * rng.standard_normal(n), 0.05 * rng.standard_normal(n))
 assert len(y) == n
-peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-print(peak if sys.platform == "darwin" else peak * 1024)
+if sys.platform == "win32":                # the peak working set, as Task Manager counts it
+    import ctypes
+    from ctypes import wintypes
+    class Counters(ctypes.Structure):
+        _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD), ("PeakWorkingSetSize", ctypes.c_size_t),
+                    ("WorkingSetSize", ctypes.c_size_t), ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaPagedPoolUsage", ctypes.c_size_t), ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaNonPagedPoolUsage", ctypes.c_size_t), ("PagefileUsage", ctypes.c_size_t),
+                    ("PeakPagefileUsage", ctypes.c_size_t)]
+    ctypes.windll.kernel32.GetCurrentProcess.restype = wintypes.HANDLE    # the pseudo handle is -1: not an int
+    info = ctypes.windll.psapi.GetProcessMemoryInfo
+    info.argtypes, info.restype = [wintypes.HANDLE, ctypes.POINTER(Counters), wintypes.DWORD], wintypes.BOOL
+    c = Counters(cb=ctypes.sizeof(Counters))
+    assert info(ctypes.windll.kernel32.GetCurrentProcess(), ctypes.byref(c), c.cb)
+    print(c.PeakWorkingSetSize)
+else:
+    import resource
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    print(peak if sys.platform == "darwin" else peak * 1024)
 """
 
 

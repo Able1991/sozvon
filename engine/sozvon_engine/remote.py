@@ -596,6 +596,9 @@ def safe_folder(name, cid: str) -> str:
     name = name.strip(" \t").lstrip(".")
     if len(name.encode("utf-8")) > 255 or not (name == cid or name.startswith(cid + " ")):
         return cid
+    if platform_support.SYSTEM == "win32":
+        from . import platform_win32
+        return platform_win32.call_folder_name(name, cid, paths.calls_dir())
     return name
 
 
@@ -656,7 +659,7 @@ def restore(root: Path, body: dict, taken: set | None = None) -> Path | None:
                                            encoding="utf-8")
         if target.exists():  # appeared meanwhile: never replace a folder
             raise FileExistsError(target)
-        os.rename(tmp, target)
+        platform_support.rename_file(tmp, target)
     except FileExistsError:
         shutil.rmtree(tmp, ignore_errors=True)
         return None
@@ -686,7 +689,7 @@ def _write_text(path: Path, text: str) -> None:
 def _try_lock(d: Path) -> int | None:
     """The call folder's lock (the one transcription and trim hold, guard.lock_call) without waiting: the descriptor
     to close, or None when a run holds it."""
-    fd = os.open(d, os.O_RDONLY)
+    fd = platform_support.open_call_lock(d)  # Windows: a file in the locks folder, a folder can't be opened there
     if platform_support.lock_exclusive(fd, wait=False):
         return fd
     os.close(fd)
@@ -842,12 +845,12 @@ def replace_trimmed(srv: Server, d: Path, body: dict) -> bool:
             if pulled is not None:
                 keep_stage = True  # until every staged track is in place
                 for track, info in sorted(pulled.items()):
-                    os.replace(stage / f"{track}.m4a", d / f"{track}.m4a")
+                    platform_support.replace_file(stage / f"{track}.m4a", d / f"{track}.m4a")
                     if remote_audio._number(info.get("start")) and info["start"] >= 0:
                         starts[f"{track}_start"] = info["start"]
                 keep_stage = False
                 for name in [n for k, n in tracks.TRACKS if k not in pulled] + list(DERIVED_AUDIO):
-                    (d / name).unlink(missing_ok=True)
+                    platform_support.remove_file(d / name)
             elif has_tracks:
                 try:
                     trim.trim_call(d, start, end, now=trimmed_at(local) or EPOCH, locked=True)

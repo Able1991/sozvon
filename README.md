@@ -82,6 +82,8 @@ Recording, transcription and speaker separation run on your Mac. Audio leaves it
 
 **Updates** install themselves: once a day Sozvon downloads a new version in the background and installs it when there is no recording, call or open window. Versions before 0.1.2 need one manual update.
 
+**Windows (preview).** Download [SozvonApp-win-Setup.exe](https://github.com/Able1991/sozvon/releases/latest/download/SozvonApp-win-Setup.exe) and run it. The installer is not signed yet: if the browser says the file is not commonly downloaded, choose Keep, and on "Windows protected your PC" click More info, then Run anyway. This happens on the first install only; updates arrive by themselves. Needs Windows 10 (2004 or later) or 11 on x64, no administrator rights. More in the [docs](https://able1991.github.io/sozvon/docs.html#en-windows).
+
 **Requirements:** a Mac with Apple silicon (M1 or later), macOS 15 Sequoia or later. For summaries and project discovery: [Claude Code](https://claude.com/code), [Codex CLI](https://github.com/openai/codex), [Cursor CLI](https://cursor.com/cli), [OpenCode](https://opencode.ai) or [ZCode](https://zcode.z.ai) installed, optional. If an assistant shows as not installed, setup and Settings → Assistants have "How to Install an Assistant" with the command for each: `curl -fsSL https://claude.ai/install.sh | bash`, `brew install --cask codex`, `curl https://cursor.com/install -fsS | bash`, `brew install opencode`, `brew install --cask zcode`. Sozvon looks for them in `~/.local/bin` and Homebrew; a copy installed with npm under nvm is not found.
 
 <p align="center">
@@ -101,6 +103,18 @@ Recording, transcription and speaker separation run on your Mac. Audio leaves it
 | Parakeet v3 (NVIDIA) | 0.7 GB | 25 European | 4.5 GB | 23 min | Very fast, no project vocabulary |
 
 Peak memory and time: the whole processing of one 75-minute call with two tracks (echo removal, recognition, speaker separation), MacBook Pro M1 Pro with 16 GB, version 0.1.5. About 10 minutes of each run is speaker separation, the same for every model. Version 0.1.4 needed up to 17 GB for the same call with Whisper Turbo.
+
+**On Windows.** The same 75-minute call, laptop with an Intel Core i7-8750H (6 cores), 16 GB of memory and an NVIDIA GeForce GTX 1070 Max-Q (8 GB), Windows 11. Peak memory is the working set of the engine and its child processes; video memory is what the run took on the card.
+
+| Model | With NVIDIA acceleration: time | memory | video memory | Processor only: time | memory |
+|---|---|---|---|---|---|
+| **Whisper Turbo** | 56 min | 3.8 GB | 3.5 GB | 170 min | 4.6 GB |
+| Whisper Large v3 | 148 min¹ | 5.9 GB | 6.9 GB | not measured | |
+| Whisper Small | 31 min | 4.8 GB | 1.3 GB | 119 min | 4.4 GB |
+| GigaAM v3 | 25 min² | 2.0 GB | 1.0 GB | 89 min | 1.9 GB |
+| Parakeet v3 | 29 min² | 3.7 GB | 1.0 GB | 91 min | 3.6 GB |
+
+¹ Part of this run shared the computer with other work. ² GigaAM and Parakeet always recognize on the processor; the card does the echo removal and speaker separation. Processor-only runs spent about 65 minutes of each on speaker separation; the faster speaker model for the processor (installed by setup since then) takes about 40 % off that part.
 
 Speaker separation: [pyannote](https://github.com/pyannote/pyannote-audio) (31 MB, installed with the app). Switch models in Settings → Recognition. The same tab has "Transcribe at low priority": transcription yields to other apps.
 

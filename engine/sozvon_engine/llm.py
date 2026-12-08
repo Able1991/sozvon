@@ -11,6 +11,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -22,13 +23,7 @@ BIN_DIRS = platform_support.tool_bin_dirs()
 
 
 def _find(name: str):
-    p = shutil.which(name)
-    if p:
-        return p
-    for d in BIN_DIRS:
-        if (d / name).exists():
-            return str(d / name)
-    return None
+    return platform_support.find_cli(name, BIN_DIRS)
 
 
 # One line per assistant call in <data>/assistant.log (Settings → Diagnostics puts it in the zip): which CLI, the
@@ -40,6 +35,10 @@ JOURNAL_MAX = 1_000_000
 def journal(cmd, prompt: str, code, seconds: float, err: str = "") -> None:
     try:
         args = ["<request>" if a == prompt else a for a in cmd]
+        if platform_support.SYSTEM == "win32":
+            # Programs by name, not by path: cli_argv puts an interpreter and a script path in front, and the paths
+            # carry the user's profile folder into the diagnostics.
+            args = [Path(a).stem if os.path.isabs(a) and Path(a).is_file() else a for a in args]
         line = (f"{time.strftime('%Y-%m-%d %H:%M:%S')} {shlex.join(args)} | exit {code} | {seconds:.1f} s"
                 + (" | " + " ".join(err.split())[-400:] if err.strip() else ""))
         f = paths.data_dir() / JOURNAL
@@ -56,7 +55,7 @@ def _exec(cmd, prompt: str, **kw) -> subprocess.CompletedProcess:
     """subprocess.run with a journal line; a timeout is journalled and raised again."""
     start = time.time()
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, **kw)
+        r = subprocess.run(cmd, capture_output=True, text=True, **platform_support.TEXT_MODE, **kw)
     except subprocess.TimeoutExpired:
         journal(cmd, prompt, "timeout", time.time() - start)
         raise
@@ -108,6 +107,8 @@ def _zcode_entry(cjs: Path) -> Path:
 
 
 def _path(name: str) -> str | None:
+    if name in platform_support.UNAVAILABLE_ASSISTANTS:
+        return None
     if name == "zcode":
         return _find("zcode") or _zcode_bundle()
     return _find(BINARIES[name])
@@ -119,7 +120,8 @@ def backend(settings: config.Settings | None = None, only: str | None = None):
     want = only or (settings or config.load()).llm
     if want == "none":
         return None, None
-    order = [want] if want in BINARIES else list(BINARIES)
+    allowed = platform_support.AUTO_ASSISTANTS
+    order = [want] if want in BINARIES else [n for n in BINARIES if allowed is None or n in allowed]
     for name in order:
         path = _path(name)
         if path:
@@ -130,6 +132,15 @@ def backend(settings: config.Settings | None = None, only: str | None = None):
 def vendor(name) -> str:
     return {"claude": "Anthropic", "codex": "OpenAI", "cursor": "Cursor", "opencode": "OpenCode",
             "zcode": "Z.AI"}.get(name, "")
+
+
+def _warn_unverified(name: str) -> None:
+    """Windows: what is not known about the assistant the user chose, in the log of the call."""
+    if platform_support.SYSTEM != "win32" or name == "claude":
+        return
+    print(t("log_assistant_unverified", name=name), file=sys.stderr, flush=True)
+    if name == "cursor":
+        print(t("log_cursor_no_file_sandbox"), file=sys.stderr, flush=True)
 
 
 # The call text inside a request: fenced, and followed by the rule that it is data. A participant (or whoever wrote
@@ -186,10 +197,13 @@ def run(prompt: str, cwd: Path, agentic: bool = False, timeout: int = 600, on_ev
         if only in BINARIES:
             return None, None, t("err_llm_cli_missing", cli=BINARIES[only])
         return None, None, t("err_llm_no_cli")
+    if agentic and platform_support.AGENTIC_OFF:
+        return None, name, t("llm_no_discovery")
+    _warn_unverified(name)
     if name == "claude":
         # --setting-sources project: skip ~/.claude/settings.json, otherwise the user's allow rules
         # (Bash, Write ...) would widen the assistant's permissions.
-        cmd = [path, "-p", "--model", settings.summary_model,
+        cmd = [*platform_support.cli_argv(path), "-p", "--model", settings.summary_model,
                "--no-session-persistence", "--strict-mcp-config", "--setting-sources", "project"]
         if agentic:
             # Read-only and only inside ~/.claude: enforced by permission rules, not by a request in the prompt.
@@ -205,19 +219,22 @@ def run(prompt: str, cwd: Path, agentic: bool = False, timeout: int = 600, on_ev
                     "--add-dir", str(Path.home() / ".claude")]
         else:
             cmd += ["--tools", ""]
-        def once(c):
-            if on_event:
-                return _claude_stream(c, prompt, cwd, timeout, on_event)
-            r = _exec(c, prompt, input=prompt, timeout=timeout, cwd=str(cwd))
-            out = r.stdout.strip()
-            if r.returncode != 0 or not out:
-                return None, name, (r.stderr or out)[:500]
-            return out, name, ""
-        res = once(cmd)
-        if res[0] is None and OLD_CLAUDE_FLAG in res[2] and "unknown option" in res[2].lower():
-            # An old Claude Code: the flag only keeps the session out of its history.
-            res = once([a for a in cmd if a != OLD_CLAUDE_FLAG])
-        return res
+        # An empty folder of its own: with --setting-sources project, a .claude/settings.json left in the folder of a call
+        # would be honoured. What discovery may read is given by --add-dir above.
+        with tempfile.TemporaryDirectory(prefix="sozvon-claude-", ignore_cleanup_errors=True) as empty:
+            def once(c):
+                if on_event:
+                    return _claude_stream(c, prompt, empty, timeout, on_event)
+                r = _exec(c, prompt, input=prompt, timeout=timeout, cwd=empty)
+                out = r.stdout.strip()
+                if r.returncode != 0 or not out:
+                    return None, name, (r.stderr or out)[:500]
+                return out, name, ""
+            res = once(cmd)
+            if res[0] is None and OLD_CLAUDE_FLAG in res[2] and "unknown option" in res[2].lower():
+                # An old Claude Code: the flag only keeps the session out of its history.
+                res = once([a for a in cmd if a != OLD_CLAUDE_FLAG])
+            return res
 
     if name == "cursor":
         return _cursor(path, prompt, agentic, timeout, settings)
@@ -236,8 +253,8 @@ def run(prompt: str, cwd: Path, agentic: bool = False, timeout: int = 600, on_ev
     # A summary runs in an empty temporary folder: nothing of the call folder or above it is in the workspace.
     tmp = None if agentic else tempfile.mkdtemp(prefix="sozvon-codex-")
     work = str(cwd) if agentic else tmp
-    cmd = [path, "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "--ignore-user-config",
-           "-c", 'web_search="disabled"']
+    cmd = [*platform_support.cli_argv(path), "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "--ignore-user-config",
+           "-c", "web_search=disabled"]   # no quotes: they would have to survive every command line on the way
     for feature in CODEX_OFF + (() if agentic else CODEX_NO_SHELL):
         cmd += ["-c", f"features.{feature}=false"]
     cmd += ["-C", work, "-o", out_file]
@@ -285,7 +302,7 @@ def _cursor(path, prompt, agentic, timeout, settings):
     so it can read ~/.cursor/projects. Otherwise the prompt is written to request.md in a fresh
     temporary folder, which is the workspace.
     """
-    cmd = [path, "-p", "--mode", "ask", "--sandbox", "enabled", "--trust", "--output-format", "text"]
+    cmd = [*platform_support.cli_argv(path), "-p", "--mode", "ask", "--sandbox", "enabled", "--trust", "--output-format", "text"]
     if settings.cursor_model:
         cmd += ["--model", settings.cursor_model]
     tmp = None
@@ -345,8 +362,8 @@ def _opencode_major(path: str) -> int | None:
         key = (path, None)
     if key not in _OPENCODE_MAJOR:
         try:
-            r = subprocess.run([path, "--version"], capture_output=True, text=True, timeout=30,
-                               stdin=subprocess.DEVNULL)
+            r = subprocess.run([*platform_support.cli_argv(path), "--version"], capture_output=True, text=True,
+                               **platform_support.TEXT_MODE, timeout=30, stdin=subprocess.DEVNULL)
             m = re.search(r"(?<![\d.])(\d+)\.\d+\.\d+", r.stdout)
             _OPENCODE_MAJOR[key] = int(m.group(1)) if m else None
         except (OSError, subprocess.SubprocessError):
@@ -383,7 +400,7 @@ def _opencode(path, prompt, cwd, agentic, timeout, settings):
     from and the agent is "not found"), so PWD is pointed at the working folder explicitly.
     """
     v1 = _opencode_major(path) == 1
-    cmd = [path, "run", "--agent", "sozvon"] + ([] if v1 else ["--archived"]) + ["--format", "json"]
+    cmd = [*platform_support.cli_argv(path), "run", "--agent", "sozvon"] + ([] if v1 else ["--archived"]) + ["--format", "json"]
     if settings.opencode_model:
         cmd += ["--model", settings.opencode_model]
     tmp = None if agentic else tempfile.mkdtemp(prefix="sozvon-opencode-")
@@ -401,8 +418,8 @@ def _opencode(path, prompt, cwd, agentic, timeout, settings):
             for sid in _opencode_sessions(r.stdout):
                 try:
                     # sid matched _OPENCODE_SESSION (ses_ + letters and digits) and goes as one argv item, no shell.
-                    subprocess.run([path, "session", "delete", sid], capture_output=True, text=True,  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args
-                                   timeout=30, cwd=str(work), stdin=subprocess.DEVNULL)
+                    subprocess.run([*platform_support.cli_argv(path), "session", "delete", sid], capture_output=True, text=True,  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args
+                                   **platform_support.TEXT_MODE, timeout=30, cwd=str(work), stdin=subprocess.DEVNULL)
                 except (OSError, subprocess.SubprocessError):
                     pass
         if tmp:
@@ -542,9 +559,9 @@ def _claude_stream(cmd, prompt, cwd, timeout, on_event):
     """claude -p in streaming mode: agent steps go to on_event, the answer text comes at the end."""
     cmd = cmd + ["--output-format", "stream-json", "--verbose"]
     # stderr to a file, not a pipe: an unread pipe fills up and claude hangs.
-    errf = tempfile.TemporaryFile(mode="w+")
+    errf = tempfile.TemporaryFile(mode="w+", **platform_support.TEXT_MODE)
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errf,
-                            text=True, cwd=str(cwd))
+                            text=True, **platform_support.TEXT_MODE, cwd=str(cwd))
     proc.stdin.write(prompt)
     proc.stdin.close()
     result, err, start = None, "", time.time()

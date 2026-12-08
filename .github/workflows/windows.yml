@@ -1,0 +1,82 @@
+# The Windows build: tests, the app packed with Velopack (Setup.exe, the packages, releases.win.json), kept as a workflow
+# artifact only. Nothing is published: joining the release is a separate step Boris approves (docs/windows-release.md).
+# Unsigned is the normal path for now; Azure Trusted Signing runs only once its secrets are set (docs/windows-release.md).
+name: Windows
+
+on:
+  push:
+    branches: [windows-app]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      VPK_VERSION: "1.2.161" # the same as the Velopack package in Sozvon.App.csproj
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the latest tag gives the version
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: "10.0.x"
+      # The audio tests want real devices, which a runner does not have; the engine has its own workflow on the Mac.
+      - name: Core tests
+        shell: pwsh
+        run: dotnet test windows/Sozvon.Core.Tests -c Release --nologo
+      - name: Install vpk
+        shell: pwsh
+        run: dotnet tool install -g vpk --version $env:VPK_VERSION
+      # A branch build is a prerelease of the next version: 0.1.9 → 0.1.10-ci.<run>. A release build would take the tag itself.
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          $tag = (git describe --tags --abbrev=0).TrimStart("v")
+          $parts = $tag.Split(".")
+          $parts[-1] = [string]([int]$parts[-1] + 1)
+          $version = ($parts -join ".") + "-ci.$env:GITHUB_RUN_NUMBER"
+          "version=$version" >> $env:GITHUB_OUTPUT
+          Write-Host "Packing $version"
+      - name: Signing metadata (only with the Azure secrets)
+        id: signing
+        shell: pwsh
+        env:
+          AZURE_SIGNING_ENDPOINT: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          AZURE_SIGNING_ACCOUNT: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          AZURE_SIGNING_PROFILE: ${{ secrets.AZURE_SIGNING_PROFILE }}
+        run: |
+          if (-not $env:AZURE_SIGNING_ENDPOINT -or -not $env:AZURE_SIGNING_ACCOUNT -or -not $env:AZURE_SIGNING_PROFILE) {
+            Write-Host "::notice title=Unsigned build::No Azure signing secrets: the packages are unsigned (the normal path for now)."
+            "file=" >> $env:GITHUB_OUTPUT
+            exit 0
+          }
+          $file = Join-Path $env:RUNNER_TEMP "trusted-signing.json"
+          @{ Endpoint = $env:AZURE_SIGNING_ENDPOINT; CodeSigningAccountName = $env:AZURE_SIGNING_ACCOUNT; CertificateProfileName = $env:AZURE_SIGNING_PROFILE } |
+            ConvertTo-Json | Set-Content -Encoding utf8 $file
+          "file=$file" >> $env:GITHUB_OUTPUT
+      - name: Build and pack
+        shell: pwsh
+        env:
+          # Read by the signing client (DefaultAzureCredential) when a metadata file was written above.
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+        run: |
+          $sign = "${{ steps.signing.outputs.file }}"
+          ./windows/pack.ps1 -Version "${{ steps.version.outputs.version }}" -Output build/windows -AzureSignFile $sign
+      - name: Is it signed
+        shell: pwsh
+        run: |
+          $s = Get-AuthenticodeSignature build/windows/SozvonApp-win-Setup.exe
+          if ($s.Status -eq "Valid") { Write-Host "Signed: $($s.SignerCertificate.Subject)" }
+          else { Write-Host "::notice title=Unsigned build::Setup.exe is unsigned ($($s.Status)). Expected until signing is set up." }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Sozvon-windows-${{ steps.version.outputs.version }}
+          path: build/windows
+          retention-days: 14

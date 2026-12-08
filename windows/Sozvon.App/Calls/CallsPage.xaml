@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Sozvon.App.Calls.CallsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:calls="using:Sozvon.App.Calls"
+    xmlns:s="using:Sozvon.App.Strings">
+    <UserControl.Resources>
+        <CollectionViewSource x:Name="GroupedCalls" IsSourceGrouped="True" />
+    </UserControl.Resources>
+
+    <Grid x:Name="Root" KeyboardAcceleratorPlacementMode="Hidden">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="320" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- A recording dropped on the list becomes a call. -->
+        <Grid BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,1,0" Background="Transparent"
+              AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- One left edge for the column: 12 DIP for the dropdown and the card, 8 for the list plus the 4 its items keep. -->
+            <DropDownButton x:Name="ProjectButton" Margin="12,12,12,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                <DropDownButton.Flyout>
+                    <MenuFlyout x:Name="ProjectMenu" />
+                </DropDownButton.Flyout>
+            </DropDownButton>
+
+            <InfoBar Grid.Row="1" Margin="12,0,12,8" IsOpen="{x:Bind ViewModel.IsDemoOnly, Mode=OneWay}" IsClosable="False"
+                     Severity="Informational" Title="{s:L K='Настоящих звонков пока нет'}"
+                     Message="{s:L K='Показан демо-звонок'}" />
+
+            <InfoBar x:Name="ImportBar" Grid.Row="2" Margin="12,0,12,8" IsClosable="False" Severity="Informational" Visibility="Collapsed">
+                <ProgressBar x:Name="ImportProgress" Margin="0,0,0,12" Maximum="1" />
+            </InfoBar>
+
+            <!-- After Delete, for a few seconds: the call is in the Recycle Bin, "Вернуть" (or Ctrl+Z) brings it back. -->
+            <InfoBar x:Name="TrashBar" Grid.Row="3" Margin="12,0,12,8" IsClosable="False" Severity="Informational"
+                     Title="{s:L K='Звонок в Корзине'}" Visibility="Collapsed" Closed="OnTrashBarClosed">
+                <InfoBar.ActionButton>
+                    <Button x:Name="UndoTrashButton" Content="{s:L K='Вернуть'}" Click="OnUndoTrash" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+
+            <ListView x:Name="CallList" Grid.Row="4" Margin="8,0" Padding="0,0,0,8" SelectionMode="Single"
+                      ItemsSource="{x:Bind GroupedCalls.View, Mode=OneWay}"
+                      SelectionChanged="OnCallSelected" KeyDown="OnListKeyDown">
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="calls:CallRow">
+                        <Grid Padding="0,8" RowSpacing="4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Text="{x:Bind Title}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center"
+                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Time}" />
+                            <!-- A Grid, not a StackPanel: the subtitle gets the star column and trims, the mark keeps its place.
+                                 Margins rather than ColumnSpacing, so a hidden dot or lead leaves no gap. -->
+                            <Grid Grid.Row="1" Grid.ColumnSpan="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{x:Bind calls:CallsPage.ProjectBrush(ProjectSlug)}"
+                                         Visibility="{x:Bind calls:CallsPage.Shown(ProjectSlug)}" />
+                                <Border Grid.Column="1" Margin="0,0,8,0" Padding="8,0" CornerRadius="4" Background="{ThemeResource SystemFillColorCautionBackgroundBrush}"
+                                        Visibility="{x:Bind calls:CallsPage.Shown(Lead)}">
+                                    <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource SystemFillColorCautionBrush}" Text="{x:Bind Lead}" />
+                                </Border>
+                                <TextBlock Grid.Column="2" Style="{ThemeResource CaptionTextBlockStyle}" Text="{x:Bind Subtitle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="{x:Bind calls:CallsPage.ShownIf(IsCritical, x:False)}" />
+                                <TextBlock Grid.Column="2" Style="{ThemeResource CaptionTextBlockStyle}" Text="{x:Bind Subtitle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                           Foreground="{ThemeResource SystemFillColorCriticalBrush}" Visibility="{x:Bind calls:CallsPage.ShownIf(IsCritical, x:True)}" />
+                                <Border Grid.Column="3" Margin="8,0,0,0" Padding="8,0" CornerRadius="4" Background="{ThemeResource ControlAltFillColorQuarternaryBrush}"
+                                        Visibility="{x:Bind calls:CallsPage.Shown(Badge)}">
+                                    <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Badge}" />
+                                </Border>
+                            </Grid>
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+                <ListView.GroupStyle>
+                    <GroupStyle>
+                        <!-- The stock header draws a heavy rule at its own inset; this one lines up with the items. -->
+                        <GroupStyle.HeaderContainerStyle>
+                            <Style TargetType="ListViewHeaderItem">
+                                <Setter Property="MinHeight" Value="0" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListViewHeaderItem">
+                                            <Border Margin="4,0" Padding="12,16,12,4"
+                                                    BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
+                                                <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </GroupStyle.HeaderContainerStyle>
+                        <GroupStyle.HeaderTemplate>
+                            <DataTemplate x:DataType="calls:CallGroup">
+                                <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" FontWeight="SemiBold"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Title}" />
+                            </DataTemplate>
+                        </GroupStyle.HeaderTemplate>
+                    </GroupStyle>
+                </ListView.GroupStyle>
+            </ListView>
+
+            <TextBlock Grid.Row="4" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Text="{s:L K='Ничего не найдено'}" Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" />
+        </Grid>
+
+        <calls:CallDetailView x:Name="Detail" Grid.Column="1" TrashRequested="OnTrashRequested" UndoTrashRequested="OnUndoTrashRequested" />
+        <StackPanel x:Name="NoSelection" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+            <FontIcon HorizontalAlignment="Center" FontSize="40" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Glyph="&#xE717;" />
+            <TextBlock Style="{ThemeResource BodyLargeTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Text="{s:L K='Выбери звонок'}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

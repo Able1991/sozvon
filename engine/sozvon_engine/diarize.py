@@ -5,7 +5,7 @@ you can download them yourself. The pipeline loads once per process and only whe
 is heavy. Voices here are anonymous: numbered by order of first appearance, names and labels
 are up to the caller.
 """
-from . import audio, config, i18n, paths
+from . import accel, audio, config, embed_onnx, i18n, paths
 
 PIPELINE = "pyannote/speaker-diarization-3.1"
 # Windows per pass through the models. pyannote's own 32 keep 4 GB on the GPU for a 75-minute track; 8 give
@@ -13,6 +13,7 @@ PIPELINE = "pyannote/speaker-diarization-3.1"
 # batches change nothing: the memory is the batch itself).
 BATCH = 8
 _pipeline = None
+_pipeline_device = None
 
 
 class DiarizationUnavailable(RuntimeError):
@@ -25,21 +26,29 @@ def available() -> bool:
 
 
 def load_pipeline():
-    global _pipeline
-    if _pipeline is not None:
+    global _pipeline, _pipeline_device
+    if _pipeline is not None and _pipeline_device == accel.torch_device("diarize"):
         return _pipeline
     if not available():
         raise DiarizationUnavailable(i18n.t("err_no_pyannote"))
     settings = config.load()
     import torch
-    if settings.threads:
-        torch.set_num_threads(settings.threads)
+    accel.apply_thread_limit()
     from pyannote.audio import Pipeline
     pipeline = Pipeline.from_pretrained(PIPELINE, token=settings.hf_token or None)
     pipeline.embedding_batch_size = pipeline.segmentation_batch_size = BATCH
-    pipeline.to(torch.device("mps" if torch.backends.mps.is_available() else "cpu"))
+    _pipeline_device = accel.torch_device("diarize")
+    pipeline.to(torch.device(_pipeline_device))
+    if _pipeline_device == "cpu":
+        embed_onnx.install_on(pipeline)
     _pipeline = pipeline
     return pipeline
+
+
+def _drop_pipeline() -> None:
+    global _pipeline, _pipeline_device
+    _pipeline = None
+    _pipeline_device = None
 
 
 def load_waveform(path) -> dict:
@@ -56,24 +65,16 @@ def load_waveform(path) -> dict:
 
 
 def release_memory() -> None:
-    """Give back what torch keeps on the GPU for reuse (several GB after a long call)."""
-    import gc
-    gc.collect()
-    try:
-        import torch
-        if torch.backends.mps.is_available():
-            torch.mps.empty_cache()
-    except Exception:  # noqa: BLE001 - only a cache: never fail the call over it
-        pass
+    """Give back what torch keeps on the GPU for reuse (several GB after a long call): MPS on the Mac, CUDA on Windows."""
+    accel.release()
 
 
 def unload() -> None:
     """Drop the pipeline once the voices are told apart: it loads again in seconds if needed, and until then
     the summary and the listening file (or the next request to the MCP server) do not carry it."""
-    global _pipeline
     if _pipeline is None:         # never loaded: torch is not imported for nothing
         return
-    _pipeline = None
+    _drop_pipeline()
     release_memory()
 
 
@@ -82,19 +83,30 @@ def run(path, num_speakers=None, min_speakers=None) -> list:
 
     num_speakers: exactly this many voices (the user said so); min_speakers: at least this many (the names the
     user typed: they name only the people they know, a stranger on the call is one voice more)."""
-    pipeline = load_pipeline()
-    try:
-        wave = load_waveform(path)
+    wave = load_waveform(path)
+
+    def attempt():
+        pipeline = load_pipeline()
+        if num_speakers:
+            return pipeline(wave, num_speakers=num_speakers)
+        if min_speakers:
+            return pipeline(wave, min_speakers=min_speakers)
+        return pipeline(wave)
+
+    def work():
         try:
-            if num_speakers:
-                output = pipeline(wave, num_speakers=num_speakers)
-            elif min_speakers:
-                output = pipeline(wave, min_speakers=min_speakers)
-            else:
-                output = pipeline(wave)
-        finally:
-            del wave              # the track itself, before the cache is given back
+            return attempt()
+        except Exception as e:  # noqa: BLE001  whatever ONNX raised: the whole diarization starts over on torch
+            if not embed_onnx.is_active(_pipeline):
+                raise
+            embed_onnx.give_up(e)
+            _drop_pipeline()
+            return attempt()
+
+    try:
+        output = accel.with_cpu_fallback("diarize", work, drop=_drop_pipeline)
     finally:
+        wave = None               # the track itself, before the cache is given back
         release_memory()
     # pyannote>=4 wraps the result in DiarizeOutput, older versions return an Annotation.
     annotation = getattr(output, "speaker_diarization", output)

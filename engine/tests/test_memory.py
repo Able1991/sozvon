@@ -5,11 +5,16 @@ import types
 import numpy as np
 import pytest
 
-from sozvon_engine import diarize, whisper
+from sozvon_engine import accel, diarize, platform_support, whisper, whisper_ct2
 
 
 @pytest.fixture
-def fake_mlx(monkeypatch):
+def macos(monkeypatch):
+    monkeypatch.setattr(platform_support, "SYSTEM", "darwin")
+
+
+@pytest.fixture
+def fake_mlx(monkeypatch, macos):
     calls = []
     core = types.ModuleType("mlx.core")
     core.set_cache_limit = lambda n: calls.append(("limit", n))
@@ -155,12 +160,35 @@ def test_the_whisper_model_is_dropped(fake_mlx):
     assert fake_mlx[-1] == ("clear",)
 
 
-def test_dropping_the_model_without_whisper_loaded_does_nothing(monkeypatch):
+def test_dropping_the_model_without_whisper_loaded_does_nothing(monkeypatch, macos):
     monkeypatch.delitem(sys.modules, "mlx_whisper.transcribe", raising=False)
     monkeypatch.delitem(sys.modules, "mlx_whisper", raising=False)
     before = set(sys.modules)
     whisper.release_model()
     assert "mlx_whisper.transcribe" not in set(sys.modules) - before
+
+
+def test_the_windows_whisper_models_are_dropped_and_the_card_is_given_back(monkeypatch):
+    """faster-whisper keeps a model per device: the same drop lets go of them and empties the CUDA cache,
+    and the device chosen for this process stays."""
+    monkeypatch.setattr(platform_support, "SYSTEM", "win32")
+    monkeypatch.setattr(whisper_ct2, "_models", {("m", "cuda", "float16"): object()})
+    monkeypatch.setattr(whisper_ct2, "_choice", ("cuda", "float16"))
+    freed = []
+    monkeypatch.setattr(accel, "release", lambda: freed.append(True))
+    whisper.release_model()
+    assert whisper_ct2._models == {} and freed == [True]
+    assert whisper_ct2._choice == ("cuda", "float16")
+
+
+def test_release_memory_empties_the_cuda_cache_on_windows(monkeypatch):
+    monkeypatch.setattr(platform_support, "SYSTEM", "win32")
+    import torch
+    emptied = []
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "empty_cache", lambda: emptied.append(True))
+    diarize.release_memory()
+    assert emptied == [True]
 
 
 # Whole tracks in memory: one copy, and only while something needs it.

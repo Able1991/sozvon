@@ -13,7 +13,7 @@ import shutil
 import time
 from pathlib import Path
 
-from . import audio, calls, jsonfile
+from . import audio, calls, jsonfile, platform_support
 from .i18n import t
 from .pipeline import guard, tracks
 from .pipeline.run import EngineError, Exit, finish, log
@@ -156,12 +156,12 @@ def _commit(d: Path, old_end: float, cut: dict, files: dict, keep: dict, head: f
             now: str) -> None:
     """The derived files go, the cut tracks replace the old ones, the tracks with nothing kept go, call.json follows."""
     for name in DERIVED:
-        (d / name).unlink(missing_ok=True)
+        platform_support.remove_file(d / name)
     for k, f in cut.items():
-        os.replace(f, files[k])
+        platform_support.replace_file(f, files[k])
     for k in KEYS:
         if k not in keep:
-            (d / dict(tracks.TRACKS)[k]).unlink(missing_ok=True)
+            platform_support.remove_file(d / dict(tracks.TRACKS)[k])
     with jsonfile.locked(calls.call_file(d)):
         c = _read(d)
         new_audio = dict(calls.audio_meta(d, c))

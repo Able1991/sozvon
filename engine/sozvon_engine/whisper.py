@@ -7,6 +7,8 @@ must not load hundreds of megabytes until it is asked to transcribe.
 import re
 import zlib
 
+from . import platform_support
+
 # Typical Whisper hallucinations on silence (trained on YouTube subtitles) and empty lines. Subtitle credits
 # are matched as credits ("Редактор субтитров А.Синецкая", "Корректор А.Егорова"), so a real sentence about
 # an editor stays.
@@ -183,7 +185,11 @@ SEED = 0
 
 
 def _transcribe(audio, **kw) -> dict:
-    """Test seam: the real mlx_whisper.transcribe call, with the MLX cache kept small and cleared after."""
+    """Test seam: the real mlx_whisper.transcribe call, with the MLX cache kept small and cleared after
+    (faster-whisper on Windows, which keeps no cache of its own)."""
+    if platform_support.SYSTEM == "win32":
+        from . import whisper_ct2
+        return whisper_ct2.transcribe(audio, **kw)
     import sys
 
     import mlx.core as mx
@@ -202,7 +208,12 @@ def _transcribe(audio, **kw) -> dict:
 
 def release_model() -> None:
     """Drop the Whisper model mlx-whisper keeps for the next call (1.5 GB): the rest of a call (diarization,
-    voice prints) does not need it, and a later transcription loads it again in a second or two."""
+    voice prints) does not need it, and a later transcription loads it again in a second or two.
+    On Windows the faster-whisper models, and the card's memory with them; the device choice stays."""
+    if platform_support.SYSTEM == "win32":
+        from . import whisper_ct2
+        whisper_ct2.release()
+        return
     import gc
     import sys
     mod = sys.modules.get("mlx_whisper.transcribe")
@@ -220,6 +231,10 @@ def release_model() -> None:
 
 def ensure_backend() -> None:
     """Check that mlx-whisper imports (otherwise the engine is broken)."""
+    if platform_support.SYSTEM == "win32":
+        from . import whisper_ct2
+        whisper_ct2.ensure_backend()
+        return
     import mlx_whisper  # noqa: F401
 
 

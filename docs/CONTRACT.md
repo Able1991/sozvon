@@ -26,7 +26,7 @@ Contract version: **1**. A breaking change bumps the version and requires a migr
 | sha256 of local tracks, to compare with the own server's audio | `<data>/server-audio.json` (a cache, safe to delete) | `bin/sync_server.py` only |
 | Voice prints | `<data>/voices/<id>.json` (mode 600, folder mode 700) + `voices/.lock` (section 6) | `bin/voice.py`, `bin/sync_server.py` |
 | Voice prints deleted here, to delete on the own server | `<data>/voices-deleted.json` (section 6) | `bin/voice.py` adds, `bin/sync_server.py` removes |
-| Calls (`SOZVON_CALLS_DIR`) | `~/Documents/Calls/<id>[ · project · topic · people]/`, or the folder chosen in the app (defaults key `callsDir`) | the app and the engine |
+| Calls (`SOZVON_CALLS_DIR`) | `~/Documents/Calls/<id>[ · project · topic · people]/`, or the folder chosen in the app (Mac: defaults key `callsDir`; Windows: key `CallsFolder` in `<data>/settings.json`, default `%USERPROFILE%\Sozvon Calls`) | the app and the engine |
 
 Engine state markers in `<data>`: `.engine-version` (version of the copied code),
 `.venv-lock` (hash of the `uv.lock` the environment was built for), `.installed` (install time),
@@ -44,6 +44,7 @@ defaults; environment variables take precedence over `.env`.
 | `SOZVON_UI_LANG` | `ru` or `en`: language of engine messages and transcript files | the app |
 | `SOZVON_THREADS` | thread limit on performance cores ("Transcribe at low priority" setting) | the app |
 | `SOZVON_MCP_PORT`, `SOZVON_MCP_TOKEN` | port and token of the shared MCP server | the app |
+| `SOZVON_STOP_EVENT` | Windows only: name of a named event the app created; signalling it stops the run as SIGTERM does (`finally` blocks, exit code 143). Not set: no thread waits for it | the Windows app |
 | `SOZVON_PYANNOTE_TAR` | path to the speaker separation model archive in the bundle | the app (for `setup.sh`) |
 | `SOZVON_PYANNOTE_URL`, `SOZVON_PYANNOTE_SHA` | alternative URL and SHA-256 of the speaker separation model archive (for development) | nobody by default |
 | `SOZVON_AEC` | `0`: skip the echo cancellation of the microphone (the system track is the reference for removing the other side's voices that the mic picked up from the speakers; the original `mic.m4a` is never changed). Manual, for debugging | nobody by default |

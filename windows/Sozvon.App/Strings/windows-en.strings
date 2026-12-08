@@ -1,0 +1,211 @@
+/* Windows-only strings, English. Same format and keys as the Mac's Localizable.strings; these win over it. */
+
+"Настройки" = "Settings";
+"Выход" = "Exit";
+"Ждут описания: %d" = "Waiting for description: %d";
+"Тема" = "Theme";
+"Светлая" = "Light";
+"Тёмная" = "Dark";
+"Как в системе" = "Use system setting";
+"Показать в проводнике" = "Show in File Explorer";
+"Удалить в корзину" = "Move to Recycle Bin";
+"Отменить удаление" = "Undo delete";
+"Звонок в Корзине" = "The call is in the Recycle Bin";
+"Не получилось вернуть звонок" = "Couldn’t bring the call back";
+"Звонок в Корзине, но на сервере он останется" = "The call is in the Recycle Bin, but it will stay on the server";
+"убрано в Корзину %@" = "%@ moved to the Recycle Bin";
+"Обновить саммари" = "Update summary";
+"Решения" = "Decisions";
+"Открытые вопросы" = "Open questions";
+"%d из %d" = "%d of %d";
+"В демо-звонке нет записи" = "The demo call has no audio";
+"Воспроизвести" = "Play";
+"Запись недоступна" = "Audio unavailable";
+"Капсула поверх всех окон" = "A capsule above all windows";
+"Найти в расшифровке" = "Find in transcript";
+"Закрыть поиск" = "Close find";
+"Заметка удалена" = "Note deleted";
+"подробности в voice.log" = "the details are in voice.log";
+"Движок не установлен" = "The engine isn’t installed";
+"Импортируется «%@»…" = "Importing “%@”…";
+"Не все записи импортированы" = "Not every recording was imported";
+"этот формат не поддерживается" = "this format isn’t supported";
+"Вернуть" = "Undo";
+"Не получилось удалить заметку" = "Couldn’t delete the note";
+"Действия с заметкой" = "Note actions";
+"Добавить заметку" = "Add note";
+"Удалить заметку" = "Delete note";
+"Отмечено как важное во время записи" = "Marked as important during the recording";
+"Голос «%@» сохранён: Sozvon узнаёт этого человека в следующих звонках" = "Voice of “%@” saved: Sozvon recognizes this person in the next calls";
+"Настоящих звонков пока нет" = "No real calls yet";
+"Настройки не сохранились" = "Settings were not saved";
+"Не удалось прочитать call.json" = "Could not read call.json";
+"Ничего не найдено" = "Nothing found";
+"Облако на Windows пока не подключено" = "Cloud is not connected on Windows yet";
+"Образец остаётся на этом компьютере" = "The sample stays on this PC";
+"Открытые окна закроются, запись не прервётся." = "Open windows close, recording continues.";
+"Открыть параметры конфиденциальности" = "Open Windows privacy settings";
+"Пока не подключено: значение только сохраняется" = "Not connected yet: the value is only stored";
+"Пока недоступно на Windows" = "Not available on Windows yet";
+"Показан демо-звонок" = "Showing a demo call";
+"Предыдущее совпадение" = "Previous match";
+"Русский + English" = "Russian + English";
+"Саммари нет" = "No summary";
+"Следующее совпадение" = "Next match";
+"Через 15 дней" = "After 15 days";
+"Через 30 дней" = "After 30 days";
+"Через 60 дней" = "After 60 days";
+"Это демо-звонок: настоящих звонков пока нет" = "This is a demo call: there are no real calls yet";
+"Язык изменится после перезапуска" = "The language changes after a relaunch";
+"Перезапустится, когда закончатся запись и расшифровка" = "Relaunches when the recording and the transcription end";
+"предпросмотр" = "preview";
+
+/* Sentence case and Windows words where the Mac file says otherwise. */
+"Без даты" = "No date";
+"Все проекты" = "All projects";
+"Выбери звонок" = "Select a call";
+"Выбрать папку…" = "Choose folder…";
+"Журнал обработки" = "Processing log";
+"Завершить настройку…" = "Finish setup…";
+"Копировать расшифровку" = "Copy transcript";
+"Копировать саммари" = "Copy summary";
+"Модель распознавания" = "Speech model";
+"На диске: %@" = "On disk: %@";
+"Начать запись" = "Start recording";
+"Не получилось расшифровать" = "Transcription failed";
+"Нет расшифровки" = "No transcript";
+"Низкий приоритет" = "Low priority";
+"Остановить и расшифровать" = "Stop and transcribe";
+"Открывать при входе" = "Open at sign-in";
+"Открыть расшифровку" = "Open transcript";
+"Отметить важное" = "Mark as important";
+"Папка данных" = "Data folder";
+"Переключение языка посреди речи" = "Language switching mid-speech";
+"Плавающая панель" = "Floating panel";
+"Помощник для саммари" = "Summary assistant";
+"Последняя расшифровка" = "Latest transcript";
+"Предупреждать о тишине" = "Warn about silence";
+"Проект и собеседники…" = "Project and participants…";
+"Расшифровать заново…" = "Transcribe again…";
+"Свой сервер, свои данные" = "Your server, your data";
+"Твой голос" = "Your voice";
+"Не получилось: подробности в журнале программы." = "That did not work. The details are in the app log.";
+"Нет доступа к микрофону. Разреши его в параметрах Windows: Конфиденциальность и защита, Микрофон." = "No access to the microphone. Allow it in Windows Settings: Privacy & security, Microphone.";
+"Микрофон не открылся. Проверь, что он подключён." = "The microphone did not open. Check that it is connected.";
+
+/* The form after a call. */
+"О чём был звонок?" = "What was the call about?";
+"Проект и собеседники" = "Project and participants";
+"Что это:" = "What is this:";
+"Проект:" = "Project:";
+"Тема:" = "Topic:";
+"Собеседники:" = "Participants:";
+"Ключевые слова:" = "Keywords:";
+"Язык:" = "Language:";
+"Саммари:" = "Summary:";
+"Без проекта" = "No project";
+"Новый проект…" = "New project…";
+"Новый проект" = "New project";
+"Нужно название" = "A name is needed";
+"Не расшифровывать" = "Don’t transcribe";
+"Не удалось сохранить данные звонка" = "Couldn’t save the call data";
+"не скачана" = "not downloaded";
+
+/* Warnings during a recording, as notifications. */
+"Микрофон молчит, и переподключение не помогло. Проверь, какой микрофон выбран в параметрах Windows: Система, Звук, и не отключились ли наушники." = "The microphone is silent and reconnecting didn’t help. Check which microphone is selected in Windows Settings: System, Sound, and that your headphones are still connected.";
+"Звук собеседников не приходит, и переподключение не помогло. Если они говорят, проверь, что звук звонка идёт через этот компьютер, а не через телефон или другое устройство." = "No sound is coming from the other side and reconnecting didn’t help. If they are talking, check that the call’s sound plays on this computer, not on a phone or another device.";
+"Три минуты твой голос почти не слышен в микрофоне. Подними громкость входа или сядь ближе к компьютеру." = "For three minutes your voice has barely reached the microphone. Raise the input volume or sit closer to the computer.";
+
+/* Projects and voices pages. */
+"OK" = "OK";
+"Звонки сохранят свои расшифровки. Уйдут только люди, термины и замены этого проекта. Файл попадёт в Корзину, его можно вернуть." = "Calls keep their transcripts. Only this project's people, terms and replacements go away. The file goes to the Recycle Bin, so it can be restored.";
+"Прочитай вслух текст ниже" = "Read the text below aloud";
+"Расскажи что-нибудь вслух" = "Say something aloud";
+"Добавить язык…" = "Add language…";
+"Записать заново" = "Record again";
+"Записать заново…" = "Record again…";
+"Удалить все…" = "Delete all…";
+"Удалить голос" = "Delete voice";
+"Отпечатки голосов относятся к биометрическим данным: они хранятся на этом компьютере. Sozvon использует их только для того, чтобы называть собеседников в твоих звонках." = "Voice prints are biometric data: they are stored on this computer. Sozvon uses them only to name the people in your calls.";
+"Sozvon перестанет узнавать собеседников и тебя по голосу. Свой голос можно будет записать заново." = "Sozvon will stop recognizing other people and you by voice. You can record your own voice again.";
+
+/* Settings, Assistants: the shared MCP server for Claude Code, Codex and Cursor. */
+"Ассистент сможет искать по звонкам, читать саммари и расшифровки: «что решили с клиентом на прошлой неделе?». Один общий сервер на все сессии, работает, пока запущен Sozvon. Данные читаются с этого компьютера." = "The assistant can search your calls and read summaries and transcripts: “what did we agree with the client last week?”. One shared server for all sessions, running while Sozvon is open. Data is read from this computer.";
+"Codex и Cursor на Windows ещё не проверены с настоящими программами: подключаются только по кнопке." = "Codex and Cursor have not been tried with the real programs on Windows yet: they are connected only when you press the button.";
+"Не получилось разобрать %@. Добавь Sozvon вручную: кнопка «Скопировать» ниже." = "Couldn’t read %@. Add Sozvon by hand: the Copy button below.";
+"Программа ассистента не найдена" = "The assistant’s program wasn’t found";
+
+/* Settings, phone recordings folder. */
+"Новая запись в этой папке расшифруется сама, а файл перейдёт в подпапку Imported. Подойдёт папка, куда телефон сохраняет записи: iCloud Drive, OneDrive или Google Drive." = "A new recording in this folder is transcribed on its own, and the file moves to the Imported subfolder. Any folder your phone saves recordings to will do: iCloud Drive, OneDrive or Google Drive.";
+
+/* Settings, open at sign-in. */
+"Выключено в диспетчере задач. Если включить здесь, Sozvon снова будет запускаться." = "Turned off in Task Manager. Turn it on here and Sozvon starts again at sign-in.";
+"Не получилось изменить автозапуск: %@" = "Couldn’t change opening at sign-in: %@";
+
+/* Settings, Cloud: the own server. */
+"Поставить сервер в один клик пока можно только с Mac. Здесь укажи адрес и пароль сервера, который уже есть." = "Setting up the server in one click is only on the Mac for now. Here, enter the address and password of a server you already have.";
+"Отпечатки голосов относятся к биометрическим данным. Когда включено, они хранятся в твоём аккаунте Cloudflare, и отвечаешь за них ты. Если выключить, они останутся только на этом компьютере, а уже отправленные пробудут на сервере, пока их не удалить." = "Voice prints are biometric data. When this is on, they are stored in your Cloudflare account, and you are responsible for them. If you turn it off, they stay only on this computer, and the ones already sent remain on the server until you delete them.";
+"Выбери проект" = "Select a project";
+"Голосов собеседников пока нет" = "No voices of other people yet";
+"По сохранённому голосу Sozvon сам подписывает человека в следующих звонках. Голос сохраняется, когда ты точно называешь собеседника в расшифровке: «Переименовать говорящего…» или «Запомнить голос» в меню реплики, либо «Запомнить голоса» над расшифровкой." = "With a saved voice, Sozvon names the person by itself in your next calls. A voice is saved when you name a speaker precisely in a transcript: “Rename Speaker…” or “Remember the Voice” in a line’s menu, or “Remember Voices” above the transcript.";
+"Голосов пока нет" = "No voices yet";
+
+/* Settings, General: start-up and the recording tones. */
+"Запуск" = "Startup";
+"Во время звонка звука нет: его услышали бы собеседники" = "Silent during a call: the others would hear it";
+"Сочетание %@ занято другой программой. Отметить важное можно кнопкой на панели или в меню значка в трее." = "The %@ shortcut is taken by another program. Mark the moment with the button on the panel or from the tray icon's menu.";
+
+/* Settings, Assistants: the summary assistant on Windows; About: the build. */
+"Без саммари. Ничего не покидает компьютер." = "No summaries. Nothing leaves this computer.";
+"%@ на Windows ещё не проверен с настоящей программой: песочница, которую обещает производитель, может работать не так, как на Mac. Текст звонка уходит этому ассистенту." = "%@ has not been tried on Windows with the real program yet: the sandbox its maker describes may not work as on the Mac. The call’s text goes to this assistant.";
+"У Cursor на Windows может не быть файловой песочницы: тогда он сможет читать файлы и за пределами папки звонка." = "Cursor may have no file sandbox on Windows: then it can read files outside the call’s folder too.";
+"сборка Windows, предварительная" = "Windows build, preview";
+
+/* Settings, Assistants: summary only while project discovery is off on Windows. */
+"Саммари. Текст уходит в Anthropic." = "Summaries. The text goes to Anthropic.";
+"Саммари. Текст уходит в OpenAI." = "Summaries. The text goes to OpenAI.";
+"Саммари. Текст уходит в Cursor и к выбранной там модели." = "Summaries. The text goes to Cursor and the model chosen there.";
+"Саммари. Текст уходит к провайдеру, выбранному в OpenCode." = "Summaries. The text goes to the provider chosen in OpenCode.";
+
+/* Settings, Assistants: the check of the summary assistant gave no answer in time. */
+"%@ не ответил за %@ с" = "%@ did not answer in %@ s";
+
+/* Settings, About: Show Logs writes the checks and the scrubbed logs to a folder and opens it in File Explorer. */
+"Журналы" = "Logs";
+"Проверки и журналы для поддержки, без расшифровок, саммари, аудио и паролей. Открываются в проводнике: посмотреть и отправить." = "Checks and logs for support, with no transcripts, summaries, audio or passwords. They open in File Explorer to look at and send.";
+"%@ не скачана" = "%@ is not downloaded";
+
+/* Calls, Fix word: why a replacement could not be remembered. */
+"файл проекта не найден" = "the project file is missing";
+"файл повреждён" = "the file is damaged";
+"файл занят другой программой" = "another program is using the file";
+
+/* Tray: the result of a run, as the Mac says it; the Mac's line about screen recording does not apply. */
+"Ни одна дорожка не записалась. Проверь доступ к микрофону в параметрах Windows." = "Neither track recorded anything. Check microphone access in Windows Settings.";
+
+/* Settings, Recognition: the model for Russian; the setup downloads what is missing. Windows sentence case. */
+"Скачать модель…" = "Download model…";
+
+/* Call info window: the model for this call, Auto or a downloaded one picked by hand. */
+"Модель:" = "Model:";
+/* Settings, Assistants: how to install an assistant whose program is missing (the Mac's block, with PowerShell and this computer). */
+"Как установить помощника" = "How to install an assistant";
+"«Не установлен» значит, что на этом компьютере нет программы помощника. Вставь команду в PowerShell, потом открой новое окно PowerShell, один раз запусти программу и войди в свой аккаунт. Саммари идут по твоей подписке." = "\"Not installed\" means the assistant's program isn't on this computer. Paste the command into PowerShell, then open a new PowerShell window, run the program once and sign in to your account. Summaries use your subscription.";
+"%@ не установлен на этом компьютере, команда для установки ниже" = "%@ isn't installed on this computer, the command to install it is below";
+"Скопировать команду для %@" = "Copy the command for %@";
+"Проверить снова" = "Check again";
+"Твой голос не записывается" = "Your voice isn't being recorded";
+"Запись микрофона остановилась из-за ошибки, подробности в recorder.log. Звук собеседников записывается дальше." = "Recording the microphone stopped with an error, see recorder.log. The other side is still being recorded.";
+"Звук собеседников не записывается" = "The other side isn't being recorded";
+"Запись звука собеседников остановилась из-за ошибки, подробности в recorder.log. Твой голос записывается дальше." = "Recording the other side stopped with an error, see recorder.log. Your voice is still being recorded.";
+"Запись не сохраняется: на диске нет места" = "Not saving the recording: the disk is full";
+"Освободи место на диске: запись идёт дальше и продолжит сохраняться, как только место появится." = "Free up disk space: the recording goes on and is saved again as soon as there is room.";
+"Запись не сохраняется: не удаётся записать файл" = "Not saving the recording: can't write the file";
+"Запись идёт дальше и продолжит сохраняться, как только файл снова удастся записать." = "The recording goes on and is saved again as soon as the file can be written.";
+"На диске меньше 1 ГБ, запись скоро остановится" = "Under 1 GB free on the disk, the recording will stop soon";
+"Освободи место на диске, чтобы запись сохранилась целиком." = "Free up disk space so the whole recording is saved.";
+"Звука этого звонка нет на этом компьютере" = "This call's audio is not on this computer";
+"Не получилось проверить обновления: %@" = "Couldn't check for updates: %@";
+"Не получилось скачать обновление: %@" = "Couldn't download the update: %@";
+"Не получилось установить обновление: %@" = "Couldn't install the update: %@";
+"Идёт запись или расшифровка: проверь обновления, когда она закончится" = "Recording or transcribing: check for updates once it is over";

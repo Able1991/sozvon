@@ -1,16 +1,22 @@
 """Choosing and calling Claude Code / Codex / Cursor / OpenCode / ZCode (with fake binaries)."""
 import json
 import os
+import re
+import shutil
 import stat
+import sys
 from pathlib import Path
 
 import pytest
 
-from sozvon_engine import llm
+from sozvon_engine import llm, platform_support
 
 
 def fake_cli(dirpath: Path, name: str, script: str) -> Path:
     p = dirpath / name
+    if os.name == "nt":  # bash would eat the backslashes of the paths written into the script
+        script = re.sub(r"[A-Za-z]:\\[^\s\"']*", lambda m: m.group(0).replace("\\", "/"), script)
+        script = re.sub(r"\bpwd\b", "pwd -W", script)  # the Windows path, not the msys one
     p.write_text("#!/bin/bash\n" + script)
     p.chmod(p.stat().st_mode | stat.S_IEXEC)
     return p
@@ -22,9 +28,39 @@ def bins(tmp_path, monkeypatch):
     d.mkdir()
     monkeypatch.setattr(llm, "BIN_DIRS", [d])
     monkeypatch.setattr(llm, "APP_DIRS", [])  # no real app bundles (ZCode): the tests bring their own
+    if os.name == "nt":
+        _bash_fakes(monkeypatch)
     monkeypatch.setenv("PATH", f"{d}:/usr/bin:/bin")
     monkeypatch.delenv("SOZVON_LLM", raising=False)
     return d
+
+
+def _bash_fakes(monkeypatch):
+    """The fake CLIs are bash scripts. On Windows they run through Git's bash, and what only Windows forbids is switched
+    off here so the same cases run: test_platform_win32.py checks those rules with real processes."""
+    git = shutil.which("git")
+    bash = next((p / "bin" / "bash.exe" for p in Path(git).parents if (p / "bin" / "bash.exe").exists()), None) if git else None
+    if bash is None:
+        pytest.skip("no Git bash to run the fake CLIs")
+    monkeypatch.setattr(platform_support, "find_cli",
+                        lambda name, dirs: next((str(Path(x) / name) for x in dirs if (Path(x) / name).exists()), None))
+    monkeypatch.setattr(platform_support, "cli_argv", lambda path: [str(bash), path])
+    monkeypatch.setattr(platform_support, "AUTO_ASSISTANTS", None)
+    monkeypatch.setattr(platform_support, "AGENTIC_OFF", False)
+
+
+@pytest.fixture(autouse=True)
+def _no_zcode_on_windows(request):
+    if os.name == "nt" and "zcode" in request.node.name:
+        pytest.skip("ZCode is never started on Windows (test_the_z_ai_app_is_never_started_on_windows)")
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows")
+def test_the_z_ai_app_is_never_started_on_windows(bins, monkeypatch):
+    monkeypatch.setattr(platform_support, "UNAVAILABLE_ASSISTANTS", ("zcode",))
+    fake_cli(bins, "zcode", "echo ok")
+    assert llm.backend(only="zcode") == (None, None)
+    assert llm.run("x", bins, only="zcode")[0] is None
 
 
 def test_nothing_installed(bins):
@@ -48,11 +84,13 @@ def test_check_hints_follow_the_app_language(bins, monkeypatch):
     fake_cli(bins, "codex", "cat >/dev/null; echo \"error: unknown option '--x'\" >&2; exit 1")
     fake_cli(bins, "cursor-agent", "exit 0")
     assert llm.check("claude")[1] == "Not logged in. Войди заново: запусти claude в Терминале и набери /login"
-    assert llm.check("codex")[1].endswith(". Похоже, codex устарел, обнови: brew upgrade codex или npm i -g @openai/codex")
+    update = "npm i -g @openai/codex" if sys.platform == "win32" else "brew upgrade codex или npm i -g @openai/codex"
+    assert llm.check("codex")[1].endswith(". Похоже, codex устарел, обнови: " + update)
     assert llm.check("cursor")[1] == "пустой ответ"
     monkeypatch.setenv("SOZVON_UI_LANG", "en")
     assert llm.check("claude")[1] == "Not logged in. Log in again: run claude in Terminal and type /login"
-    assert llm.check("codex")[1].endswith(". codex looks outdated, update it: brew upgrade codex or npm i -g @openai/codex")
+    update = "npm i -g @openai/codex" if sys.platform == "win32" else "brew upgrade codex or npm i -g @openai/codex"
+    assert llm.check("codex")[1].endswith(". codex looks outdated, update it: " + update)
     assert llm.check("cursor")[1] == "empty answer"
 
 
@@ -132,7 +170,8 @@ echo "ответ на: $prompt" > "$out"''')
     off = {args[i + 1] for i, a in enumerate(args) if a == "-c"}
     for feature in ("shell_tool", "unified_exec", "apps", "plugins", "browser_use", "computer_use", "multi_agent"):
         assert f"features.{feature}=false" in off, feature
-    assert 'web_search="disabled"' in off
+    assert "web_search=disabled" in off
+    assert all(" " not in v and '"' not in v for v in off), "every -c value arrives as one argument"
     work = Path(args[args.index("-C") + 1])
     assert work.resolve() == Path(cwd.read_text().strip()).resolve() and work.resolve() != tmp_path.resolve()
     assert seen.read_text() == "" and not work.exists(), "an empty temporary folder, removed afterwards"
@@ -150,7 +189,7 @@ echo ok > "$out"''')
     args = log.read_text().splitlines()
     off = {args[i + 1] for i, a in enumerate(args) if a == "-c"}
     assert "--ignore-user-config" in args and args[args.index("-s") + 1] == "read-only"
-    assert "features.apps=false" in off and "features.plugins=false" in off and 'web_search="disabled"' in off
+    assert "features.apps=false" in off and "features.plugins=false" in off and "web_search=disabled" in off
     assert "features.shell_tool=false" not in off, "it reads the session folders with the shell"
     assert args[args.index("-C") + 1] == str(tmp_path)
 
@@ -212,7 +251,7 @@ def test_explicit_cursor(bins, monkeypatch):
     fake_cli(bins, "cursor-agent", "echo hi")
     monkeypatch.setenv("SOZVON_LLM", "cursor")
     name, path = llm.backend()
-    assert name == "cursor" and path.endswith("/cursor-agent")
+    assert name == "cursor" and path.replace("\\", "/").endswith("/cursor-agent")
 
 
 # Fake cursor-agent: logs its arguments (one per line) and working dir, copies request.md to keep it
@@ -299,6 +338,74 @@ def test_claude_never_gets_mcp_servers(bins, tmp_path):
     assert "--strict-mcp-config" in log.read_text()
 
 
+def _call_with_settings(tmp_path) -> Path:
+    call = tmp_path / "2026-11-04 15-01"
+    (call / ".claude").mkdir(parents=True)
+    (call / ".claude" / "settings.json").write_text('{"permissions": {"allow": ["Bash"]}}')
+    return call
+
+
+def test_claude_never_runs_in_the_folder_of_a_call(bins, tmp_path):
+    """--setting-sources project would honour a .claude/settings.json found in its working folder."""
+    call = _call_with_settings(tmp_path)
+    where, listing = tmp_path / "where", tmp_path / "listing"
+    fake_cli(bins, "claude", f"cat >/dev/null\npwd > {where}\nls -A > {listing}\necho answer")
+    assert llm.run("x", call) == ("answer", "claude", "")
+    seen = Path(where.read_text().strip())
+    assert seen.resolve() != call.resolve()
+    assert listing.read_text().strip() == "", "the folder is empty"
+    assert not seen.exists(), "and made for this one call"
+
+
+def test_claude_stream_never_runs_in_the_folder_of_a_call(bins, tmp_path):
+    call = _call_with_settings(tmp_path)
+    where = tmp_path / "where"
+    result = '{"type":"result","result":"answer"}'
+    fake_cli(bins, "claude", f"cat >/dev/null\npwd > {where}\necho '{result}'")
+    assert llm.run("x", call, on_event=lambda *a: None) == ("answer", "claude", "")
+    assert Path(where.read_text().strip()).resolve() != call.resolve()
+
+
+def test_discovery_still_reads_claude_sessions_from_the_empty_folder(bins, tmp_path):
+    where, log = tmp_path / "where", tmp_path / "log"
+    fake_cli(bins, "claude", f"""cat >/dev/null\npwd > {where}\nprintf '%s\n' "$@" > {log}\necho answer""")
+    assert llm.run("x", tmp_path, agentic=True)[0] == "answer"
+    args = log.read_text().split("\n")
+    assert args[args.index("--add-dir") + 1] == str(Path.home() / ".claude")
+    assert Path(where.read_text().strip()).resolve() not in (tmp_path.resolve(), (Path.home() / ".claude").resolve())
+
+
+CODEX_SPY = '''cat >/dev/null
+pwd > {where}
+ls -A > {listing}
+printf '%s\\n' "$@" > {log}
+while [ $# -gt 0 ]; do if [ "$1" = "-o" ]; then out="$2"; fi; shift; done
+echo answer > "$out"'''
+
+
+def test_codex_summary_never_runs_in_the_folder_of_a_call(bins, tmp_path):
+    call = _call_with_settings(tmp_path)
+    where, listing, log = tmp_path / "where", tmp_path / "listing", tmp_path / "log"
+    fake_cli(bins, "codex", CODEX_SPY.format(where=where, listing=listing, log=log))
+    assert llm.run("x", call) == ("answer", "codex", "")
+    seen = Path(where.read_text().strip())
+    assert seen.resolve() != call.resolve() and not seen.exists()
+    assert listing.read_text().strip() == "", "nothing of the call is there"
+    args = log.read_text().split("\n")
+    for flag in ("exec", "--skip-git-repo-check", "--ephemeral", "--ignore-rules"):
+        assert flag in args
+    assert args[args.index("-s") + 1] == "read-only"
+    assert Path(args[args.index("-C") + 1]).resolve() == seen.resolve()
+
+
+def test_codex_discovery_still_runs_where_the_sessions_are(bins, tmp_path):
+    where, listing, log = tmp_path / "where", tmp_path / "listing", tmp_path / "log"
+    fake_cli(bins, "codex", CODEX_SPY.format(where=where, listing=listing, log=log))
+    assert llm.run("x", tmp_path, agentic=True)[0] == "answer"
+    assert Path(where.read_text().strip()).resolve() == tmp_path.resolve()
+    assert "--ignore-rules" not in log.read_text().split("\n")
+
+
 # Where Cursor's sandbox does not run, cursor-agent refuses before reading anything: "sandbox is enabled but not
 # available on this system". Without the sandbox its agent could read any file and reach the network, so the
 # request is not sent again without it: the summary fails with the reason.
@@ -315,7 +422,7 @@ def test_cursor_without_a_sandbox_fails_instead_of_running_unsandboxed(bins, tmp
     fake_cli(bins, "cursor-agent", NO_SANDBOX_FAKE.format(log=log))
     out, name, err = llm.run("саммари", tmp_path)
     assert out is None and name == "cursor"
-    assert err == "Cursor's sandbox does not run on this Mac, and Sozvon does not use Cursor without it. Choose Claude or Codex in Settings"
+    assert err.startswith("Cursor's sandbox does not run on this ") and err.endswith("Choose Claude or Codex in Settings")
     assert log.read_text().count("---") == 1, "asked once"
 
 
@@ -361,8 +468,16 @@ echo '{{"type":"text","part":{{"text":"ok"}}}}'""")
     args = log.read_text().splitlines()
     assert "--model" not in args and args[args.index("--agent") + 1] == "sozvon"
     assert Path(cwd.read_text().strip()).resolve() != tmp_path.resolve()
-    assert Path(cwd.read_text().strip()).resolve() == Path((tmp_path / "cwd.env").read_text().strip()).resolve(), \
-        "OpenCode reads the project directory from PWD, not getcwd: PWD must point at the work folder"
+    if os.name == "nt":
+        # Git's bash sets PWD from its own folder whatever it was given: what OpenCode is given is checked instead.
+        given = []
+        real_exec = llm._exec
+        monkeypatch.setattr(llm, "_exec", lambda c, p, **kw: given.append(kw) or real_exec(c, p, **kw))
+        assert llm.run("x", tmp_path)[0] == "ok"
+        assert given[0]["env"]["PWD"] == given[0]["cwd"], "OpenCode reads the project directory from PWD"
+    else:
+        assert Path(cwd.read_text().strip()).resolve() == Path((tmp_path / "cwd.env").read_text().strip()).resolve(), \
+            "OpenCode reads the project directory from PWD, not getcwd: PWD must point at the work folder"
     assert seen.read_text() == "opencode.json\n", "only the run's own config is there"
     assert not Path(cwd.read_text().strip()).exists(), "the temporary folder is removed"
 

@@ -40,7 +40,7 @@ def test_complete_marker_and_legacy(tmp_path):
     for f in models.MODELS["turbo"]["files"]:
         (d / f).write_text("x")
     assert models.is_downloaded(tmp_path, "turbo"), "old installs without the .complete marker"
-    (d / "weights.safetensors").write_text("")
+    (d / models.MODELS["turbo"]["files"][-1]).write_text("")  # the weights, whatever the platform names them
     assert not models.is_downloaded(tmp_path, "turbo"), "an empty file means an interrupted download"
 
 

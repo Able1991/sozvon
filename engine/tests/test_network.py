@@ -19,8 +19,18 @@ NETWORK_KEYS = ("SSL_CERT_FILE", "REQUESTS_CA_BUNDLE", "HF_ENDPOINT", "HTTPS_PRO
 
 @pytest.fixture(autouse=True)
 def clean_network_env(monkeypatch):
+    from sozvon_engine import platform_support
     for k in NETWORK_KEYS:
         monkeypatch.delenv(k, raising=False)
+    # On Windows prepare() also lowers the priority of this process and binds it to a Job: not for pytest itself.
+    monkeypatch.setattr(platform_support, "prepare_process", lambda: None)
+    monkeypatch.setattr(platform_support, "bind_workers_to_process", lambda: False)
+    # prepare() also sets the thread limit and the model cache in this process (delenv records nothing for an
+    # absent key): the whole environment goes back, or a later test's subprocess inherits them.
+    saved = dict(os.environ)
+    yield
+    os.environ.clear()
+    os.environ.update(saved)
 
 
 @pytest.fixture
