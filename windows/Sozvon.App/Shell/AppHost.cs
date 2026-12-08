@@ -45,6 +45,7 @@ public sealed class AppHost
     private RecordingController? _recording;
     private AudioCleanup? _cleanup;
     private PhoneInboxWatcher? _phone;
+    private Setup.EngineUpdater? _updater;
     private int _retention;
     private bool _exiting;
     private bool _launchedWhileExiting;
@@ -166,9 +167,60 @@ public sealed class AppHost
         _phone.Imported += (_, _) => _ = _calls?.RefreshAsync();
         _phone.Start();
         _mcp.Start();
+        _updater = new Setup.EngineUpdater(_layout, recording.Processor, _mcp, EngineState);
+        _trayState.EngineUpdating = () => _updater.IsRunning;
+        _updater.Changed += () => _dispatcher.TryEnqueue(_tray.Refresh);
+        _updater.Finished += ok => _dispatcher.TryEnqueue(() =>
+        {
+            if (!ok)
+            {
+                _tray.Notify(Loc.L("Не получилось обновить движок"), Loc.L("Подробности в setup.log"));
+            }
+            _tray.Refresh();
+        });
+        recording.Processor.HeldForEngineUpdate += dir => _dispatcher.TryEnqueue(() =>
+            _tray.Notify(Loc.L("Расшифрую после обновления движка"), Path.GetFileName(Path.TrimEndingDirectorySeparator(dir))));
         ApplyCapsuleTheme();
         ApplyFloatingPanel();
         _tray.Refresh();
+    }
+
+    /// <summary>
+    /// At launch, before the recorder and the MCP server: the engine code that came with this app goes into the data
+    /// folder when its version differs, as the Mac's Engine.syncCode. A file held open fails it for this launch only.
+    /// </summary>
+    public static void SyncEngineCode()
+    {
+        if (Setup.SetupContext.FindEngineFolder() is not { } source
+            || string.Equals(Path.GetFullPath(source).TrimEnd('\\'), Path.GetFullPath(AppPaths.DataDir).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+        try
+        {
+            if (!EngineSync.Sync(source, AppPaths.DataDir, EngineSync.Version(source)))
+            {
+                Log(new IOException("The engine code was not fully copied into the data folder; the next launch tries again."));
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            Log(error);
+        }
+    }
+
+    /// <summary>
+    /// After an app update the venv may not match uv.lock: the queue is held now, before the calls of the last run come
+    /// back, and the update runs in the background. False: the engine is up to date.
+    /// </summary>
+    public bool BeginEngineUpdate() => _updater?.Begin() == true;
+
+    public void RunEngineUpdate()
+    {
+        if (_updater is { } updater)
+        {
+            _ = updater.RunAsync();
+        }
     }
 
     /// <summary>The capsule alone, for the demo states: it follows the theme but drives nothing.</summary>
@@ -191,6 +243,12 @@ public sealed class AppHost
     /// <param name="model">The model the wizard preselects (its key); null: the one in .env.</param>
     public void OpenSetup(int? step = null, string? model = null)
     {
+        // One setup.ps1 at a time, as the Mac's single EngineInstaller: the wizard waits for the background update.
+        if (_updater?.IsRunning == true)
+        {
+            _tray.Notify(Loc.L("Обновляю движок…"));
+            return;
+        }
         try
         {
             var start = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };

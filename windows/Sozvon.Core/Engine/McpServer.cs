@@ -60,6 +60,26 @@ public sealed class McpServer(EngineLayout layout, Func<EngineOptions> options, 
         Start();
     }
 
+    /// <summary>
+    /// Stops the server and waits until its processes are gone (at most <paramref name="timeout"/>): an engine update
+    /// must not replace packages the server's Python still has loaded, Windows refuses to overwrite a loaded .pyd.
+    /// </summary>
+    public async Task StopAsync(TimeSpan timeout)
+    {
+        Task<int>? completion;
+        lock (_gate) completion = _process?.Completion;
+        Stop();
+        if (completion is null) return;
+        try
+        {
+            await completion.WaitAsync(timeout).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            // The update goes on; a file still held makes it fail, and the next launch tries again.
+        }
+    }
+
     public void Stop()
     {
         EngineProcess? process;

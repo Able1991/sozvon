@@ -594,6 +594,44 @@ public class CallProcessorTests : TempFolders
     }
 
     [Fact]
+    public async Task AnEngineUpdateLetsTheRunningCallFinishAndHoldsTheRest()
+    {
+        var a = MakeCall("2026-11-04 15-01", new JsonObject { ["status"] = "recorded" });
+        var b = MakeCall("2026-11-04 15-02", new JsonObject { ["status"] = "recorded" });
+        var processor = Processor();
+        var held = new List<string>();
+        processor.HeldForEngineUpdate += held.Add;
+        processor.Enqueue(a, ProcessingKind.Transcribe);
+        Assert.True(processor.BeginEngineUpdate());
+        Assert.False(processor.BeginEngineUpdate());
+        processor.Enqueue(b, ProcessingKind.Transcribe);
+        Assert.Equal([b], held);
+
+        var waiting = processor.WaitForRunningAsync();
+        Assert.False(waiting.IsCompleted);
+        _runner.Started[0].Run.Finish(new RunOutcome.Ok());
+        await waiting.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Single(_runner.Started); // b waits for the update
+        Assert.True(processor.IsEngineUpdating);
+
+        processor.EndEngineUpdate();
+        Assert.Equal(2, _runner.Started.Count);
+        Assert.Equal(b, _runner.Started[1].Job.Dir);
+    }
+
+    [Fact]
+    public async Task NothingRunningMeansTheUpdateNeedNotWait()
+    {
+        var processor = Processor();
+        Assert.True(processor.BeginEngineUpdate());
+        await processor.WaitForRunningAsync().WaitAsync(TimeSpan.FromSeconds(1));
+        processor.Enqueue(MakeCall("2026-11-04 15-01", new JsonObject { ["status"] = "recorded" }), ProcessingKind.SummaryOnly);
+        Assert.Empty(_runner.Started);
+        processor.EndEngineUpdate();
+        Assert.Single(_runner.Started);
+    }
+
+    [Fact]
     public async Task SuccessRenamesTheFolderFromCallJson()
     {
         var a = MakeCall("2026-11-04 15-01", new JsonObject { ["status"] = "done", ["profile"] = "acme", ["topic"] = "запуск", ["participants"] = new JsonArray("Анна") });

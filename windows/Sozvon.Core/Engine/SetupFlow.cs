@@ -56,6 +56,14 @@ public static class SetupFlow
     public static int OpenAt(SetupProgress progress, EngineStateKind engine) =>
         IsDone(progress, engine) ? ModelStep : Resume(progress.Step, engine);
 
+    /// <summary>
+    /// The app updates the engine's environment by itself, as the Mac's updateEngineIfNeeded: after an app update the venv
+    /// no longer matches uv.lock. Not before setup is finished (then NeedsUpdate is a first download that was stopped, and
+    /// the wizard owns it), and not while an install is already running (the wizard's).
+    /// </summary>
+    public static bool UpdatesInBackground(SetupProgress progress, EngineStateKind engine, bool installRunning) =>
+        engine == EngineStateKind.NeedsUpdate && IsDone(progress, engine) && !installRunning;
+
     public static SetupProblem? Problem(EngineStateKind engine) => engine switch
     {
         EngineStateKind.NotInstalled => SetupProblem.EngineMissing,

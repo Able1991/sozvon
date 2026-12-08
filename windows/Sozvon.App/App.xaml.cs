@@ -47,10 +47,18 @@ public partial class App : Application
             _demo.Start(demoState);
             return;
         }
+        // The engine code of this app into the data folder first: the recorder, the server and the runs use it from there.
+        Shell.AppHost.SyncEngineCode();
         var layout = Layout();
         _recording = new RecordingController(_capsule, layout, Shell.AppHost.Current!.Settings, Shell.AppHost.Current.EngineSettings);
         Shell.AppHost.Current!.Attach(_capsule, _recording);
+        // Before the queue comes back, as on the Mac: the calls of the last run wait for the update.
+        var updating = Shell.AppHost.Current.BeginEngineUpdate();
         _recording.Start();
+        if (updating)
+        {
+            Shell.AppHost.Current.RunEngineUpdate();
+        }
         // Setup closed halfway continues on its step; a missing engine or model opens it too (SetupFlow).
         if (Sozvon.Core.Engine.SetupFlow.OpensAtStart(Sozvon.Core.Engine.SetupProgress.Load(layout.Data), Shell.AppHost.Current.EngineState()))
         {

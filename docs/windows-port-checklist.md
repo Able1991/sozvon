@@ -112,6 +112,16 @@ Status: **done** (checked on a real Windows machine), **synthetic** (a real run,
 | «Расшифровка готова» notification adds «Похоже, звонок на английском» | Core test of the line |
 | Labels whole: light and dark, Russian and English, default window and a 960 px window (the buttons wrap to a second line) | test instance screenshots |
 
+## Engine updates after an app update (the Mac's EngineSync and updateEngineIfNeeded)
+
+| Case | Status |
+|---|---|
+| At launch, before the recorder and the MCP server: the engine next to the app (or the repository's, for a build from it) goes into the data folder when its version (ENGINE_VERSION, or the same hash computed at launch) differs from `.engine-version`; folders replaced whole, the install's names never touched (.venv, models, profiles, voices, hf-cache, .env, vocab.json, .venv-lock, .installed, .mcp-token, .gpu.json, settings.json, …); the stamp only after a full copy, so a held file retries on the next launch | Core tests; test instance: an install of 6bfecf2 (0.1.8) with the 0.1.9 app: code replaced at launch, the queued call ran on the new engine and wrote `language_hint` |
+| The venv no longer matches uv.lock (NeedsUpdate) after setup: setup.ps1 of the data folder in the background; the queue held before the calls of the last run come back, a running call finishes first, nothing new starts; the MCP server stopped first and started again after; «Обновляю движок…» in the tray; «Расшифрую после обновления движка» for a call queued meanwhile; the wizard waits for it | Core tests of the hold; test instance: a changed uv.lock with a queued call: setup ran with the server down and the call waiting, then the call, then the server again |
+| A real package change (pydantic 2.14.1 → 2.14.2) | test instance: through the app as above. Run by hand while the server had the old pydantic_core .pyd loaded, uv 0.11 still replaced it (exit 0): no failure, but that server would go on with the old module in memory, hence the stop |
+| A failed update: «Не получилось обновить движок · Подробности в setup.log», the queue goes on, the server comes back, the next launch tries again | test instance: a broken uv.lock: setup.ps1 failed, the call was transcribed, the server restarted. The toast itself not looked at |
+| Not held during an update: voice enrolment, the assistant checks, the own server's sync and the phone inbox import run the venv's Python briefly | open |
+
 ## Capture: devices and failures
 
 Checked by tests with fake devices and real ffmpeg, plus a read-only scan of this laptop's outputs. Nothing here changed a Windows setting, so every row that needs a device plugged, pulled or switched is on Boris's manual list.

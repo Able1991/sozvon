@@ -63,6 +63,9 @@ public sealed class CallProcessor(Func<string> callsFolder, IEngineRunner runner
     public event Action<CallRunFinished>? RunFinished;
     public event Action<string, string>? OutputLine;
 
+    /// <summary>A transcription was queued while the engine updates: it waits for the update ("Расшифрую после обновления движка").</summary>
+    public event Action<string>? HeldForEngineUpdate;
+
     public ProcessingJob? Running { get { lock (_gate) return _queue.Running; } }
     public IReadOnlyList<ProcessingJob> Waiting { get { lock (_gate) return _queue.Waiting.ToList(); } }
     public bool HasWork { get { lock (_gate) return !_queue.IsEmpty; } }
@@ -128,6 +131,7 @@ public sealed class CallProcessor(Func<string> callsFolder, IEngineRunner runner
                 result = EnqueueResult.NotSaved;
         }
         Changed?.Invoke();
+        if (kind == ProcessingKind.Transcribe && IsEngineUpdating) HeldForEngineUpdate?.Invoke(dir);
         return result;
     }
 
@@ -171,6 +175,17 @@ public sealed class CallProcessor(Func<string> callsFolder, IEngineRunner runner
         lock (_gate) started = _queue.BeginEngineUpdate();
         Changed?.Invoke();
         return started;
+    }
+
+    /// <summary>
+    /// The update may begin once the run in progress, if any, is over: nothing new starts after <see cref="BeginEngineUpdate"/>,
+    /// and the one already running finishes on the engine it started with. Completes at once when nothing runs.
+    /// </summary>
+    public async Task WaitForRunningAsync(CancellationToken cancellationToken = default)
+    {
+        Task watch;
+        lock (_gate) watch = _run is null ? Task.CompletedTask : _watch;
+        await watch.WaitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public void EndEngineUpdate()

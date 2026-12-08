@@ -33,6 +33,9 @@ public sealed partial class TrayViewModel : ObservableObject
     /// <summary>Set once the capsule and the recorder exist.</summary>
     public RecordingController? Recording { get; set; }
 
+    /// <summary>The background engine update is running: the menu says so, as the Mac's does.</summary>
+    public Func<bool> EngineUpdating { get; set; } = () => false;
+
     /// <summary>The state was forced from the command line for a screenshot.</summary>
     public bool IsPreview => _previewState is not null;
 
@@ -69,6 +72,7 @@ public sealed partial class TrayViewModel : ObservableObject
         TrayState.SetupNeeded => Loc.L("Нужна настройка"),
         // Set up, but the model is missing: the menu offers "Finish Setup…", so it is not "ready" either.
         _ when !EngineUsable => Loc.L("Нужна настройка"),
+        _ when !IsPreview && EngineUpdating() => Loc.L("Обновляю движок…"),
         // As the Mac's menu: the engine has work, though a recording can still start.
         _ when !IsPreview && Recording?.Processor.HasWork == true => Loc.L("Расшифровка…") + (Estimate.Length > 0 ? " " + Estimate : ""),
         _ => Loc.L("Готов к записи"),
