@@ -178,6 +178,21 @@ public sealed class AppHost
             }
             _tray.Refresh();
         });
+        Updater = new AppUpdater(_store.Settings, () => new Sozvon.Core.Updates.UpdateActivity(
+                Recording: recording.IsRecording,
+                Processing: recording.Processor.HasWork || _updater?.IsRunning == true,
+                InCall: recording.InCall,
+                WindowOpen: _window?.AppWindow.IsVisible == true,
+                SettingUp: SetupLog.IsBeingWritten(SetupLog.PathIn(AppPaths.DataDir))),
+            Exit);
+        recording.StateChanged += (_, _) => Updater.InstallIfQuiet();
+        recording.Processor.Changed += () => _dispatcher.TryEnqueue(Updater.InstallIfQuiet);
+        Updater.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(AppUpdater.Available)) _dispatcher.TryEnqueue(_tray.Refresh);
+        };
+        AnnounceUpdate();
+        Updater.Start();
         recording.Processor.HeldForEngineUpdate += dir => _dispatcher.TryEnqueue(() =>
             _tray.Notify(Loc.L("Расшифрую после обновления движка"), Path.GetFileName(Path.TrimEndingDirectorySeparator(dir))));
         ApplyCapsuleTheme();
@@ -221,6 +236,21 @@ public sealed class AppHost
         {
             _ = updater.RunAsync();
         }
+    }
+
+    /// <summary>App updates (About and the tray); null before <see cref="Attach"/> and in the demo.</summary>
+    public AppUpdater? Updater { get; private set; }
+
+    /// <summary>After a relaunch into a newer version: one notification, as on the Mac. A build without updates says nothing.</summary>
+    private void AnnounceUpdate()
+    {
+        if (Updater is not { IsSupported: true } updater || updater.CurrentVersion.Length == 0) return;
+        var current = updater.CurrentVersion;
+        if (Sozvon.Core.Updates.AppUpdates.UpdatedFrom(current, _store.Settings.LastRunVersion) is not null)
+        {
+            _tray.Notify(Loc.L("Sozvon обновлён до %@", current), Loc.L("Что нового"));
+        }
+        _store.Settings.LastRunVersion = current;
     }
 
     /// <summary>The capsule alone, for the demo states: it follows the theme but drives nothing.</summary>

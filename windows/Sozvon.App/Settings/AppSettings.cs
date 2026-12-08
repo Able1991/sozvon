@@ -45,7 +45,14 @@ public sealed partial class AppSettings : ObservableObject
     [ObservableProperty] public partial bool LowPriority { get; set; } = true;
 
     [ObservableProperty] public partial Assistant? SummaryAssistantChoice { get; set; }
+    /// <summary>«Обновлять автоматически», as on the Mac: download a new version and install it in a quiet moment; off: only say it is there.</summary>
     [ObservableProperty] public partial bool AutoUpdate { get; set; } = true;
+
+    /// <summary>When the app last looked for a new version (the once-a-day check).</summary>
+    [ObservableProperty] public partial DateTimeOffset? LastUpdateCheck { get; set; }
+
+    /// <summary>The version that ran last: after an update, «Sozvon обновлён до …» once.</summary>
+    [ObservableProperty] public partial string LastRunVersion { get; set; } = "";
 
     /// <summary>The project of the last transcribed call: the form starts with it.</summary>
     [ObservableProperty] public partial string LastProject { get; set; } = "";

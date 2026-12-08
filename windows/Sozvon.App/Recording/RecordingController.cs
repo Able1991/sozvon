@@ -78,6 +78,9 @@ public sealed partial class RecordingController
     /// </summary>
     public bool IsBusy => _recording || _changing || _prompt.IsOpen || _processor.HasWork;
 
+    /// <summary>A call app holds the microphone: Record may be pressed any moment (the update install rule).</summary>
+    public bool InCall => _call.InCall;
+
     /// <summary>The folder being recorded into, or null.</summary>
     public string? RecordingDirectory => _recording ? _dir : null;
 

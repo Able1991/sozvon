@@ -387,6 +387,17 @@
                 <StackPanel x:Name="About" Spacing="4" Visibility="Collapsed">
                     <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Sozvon" />
                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.Version}" />
+                    <!-- As the Mac's About: automatic updates on by default, a check by hand, and what the last check found. -->
+                    <TextBlock Style="{StaticResource SectionHeader}" Text="{s:L K='Обновления'}" />
+                    <local:SettingsRow x:Name="AutoUpdateRow" Header="{s:L K='Обновлять автоматически'}"
+                                       Description="{s:L K='Скачивает новую версию сам и ставит, когда нет записи, звонка и открытых окон'}">
+                        <ToggleSwitch IsOn="{x:Bind ViewModel.Settings.AutoUpdate, Mode=TwoWay}" AutomationProperties.AutomationId="AutoUpdate"
+                                      AutomationProperties.Name="{s:L K='Обновлять автоматически'}" />
+                    </local:SettingsRow>
+                    <local:SettingsRow x:Name="CheckUpdatesRow" Header="{s:L K='Проверить обновления'}" Description="{s:L K='Раз в день'}">
+                        <Button x:Name="CheckUpdatesButton" Content="{s:L K='Проверить'}" Click="OnCheckUpdates"
+                                AutomationProperties.AutomationId="CheckUpdates" />
+                    </local:SettingsRow>
                     <TextBlock Style="{StaticResource SectionHeader}" Text="{s:L K='Диагностика'}" />
                     <local:SettingsRow Header="{s:L K='Журналы'}"
                                        Description="{s:L K='Проверки и журналы для поддержки, без расшифровок, саммари, аудио и паролей. Открываются в проводнике: посмотреть и отправить.'}">

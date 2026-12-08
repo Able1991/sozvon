@@ -30,6 +30,11 @@ public sealed partial class SettingsPage : UserControl
         _showVoices = showVoices;
         InitializeComponent();
         myVoice.Attach(MyVoiceRow);
+        if (Shell.AppHost.Current?.Updater is { } updater)
+        {
+            updater.PropertyChanged += (_, _) => DispatcherQueue.TryEnqueue(ShowUpdates);
+        }
+        ShowUpdates();
         Loaded += (_, _) =>
         {
             myVoice.Store.Changed += OnVoicesChanged;
@@ -111,6 +116,27 @@ public sealed partial class SettingsPage : UserControl
         SetupInstallingRing.IsActive = banner == SetupBanner.Installing;
         SetupInstallingRow.Description = installing ? SetupLog.Phase(SetupLog.Tail(log)) : "";
         PythonStatus.Text = L(ViewModel.EngineInstalled ? "Установлен" : "Не установлен");
+    }
+
+    /// <summary>The update rows: what the last check found, «Доступна версия …», or that this build has no updates.</summary>
+    private void ShowUpdates()
+    {
+        var updater = Shell.AppHost.Current?.Updater;
+        var supported = updater?.IsSupported == true;
+        AutoUpdateRow.Visibility = supported ? Visibility.Visible : Visibility.Collapsed;
+        CheckUpdatesButton.IsEnabled = supported;
+        CheckUpdatesButton.Content = supported && updater!.Available is not null ? L("Установить") : L("Проверить");
+        CheckUpdatesRow.Description = !supported ? L("В этой сборке обновления выключены")
+            : updater!.Available is { } version ? L("Доступна версия %@", version) + (updater.Status.Length > 0 ? " · " + updater.Status : "")
+            : updater.Status.Length > 0 ? updater.Status : L("Раз в день");
+    }
+
+    private async void OnCheckUpdates(object sender, RoutedEventArgs e)
+    {
+        if (Shell.AppHost.Current?.Updater is { } updater)
+        {
+            await updater.CheckNowAsync();
+        }
     }
 
     /// <summary>The model choice and the download, with the model Settings says is missing.</summary>

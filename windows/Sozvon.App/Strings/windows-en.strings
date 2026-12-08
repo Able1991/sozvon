@@ -205,3 +205,7 @@
 "На диске меньше 1 ГБ, запись скоро остановится" = "Under 1 GB free on the disk, the recording will stop soon";
 "Освободи место на диске, чтобы запись сохранилась целиком." = "Free up disk space so the whole recording is saved.";
 "Звука этого звонка нет на этом компьютере" = "This call's audio is not on this computer";
+"Не получилось проверить обновления: %@" = "Couldn't check for updates: %@";
+"Не получилось скачать обновление: %@" = "Couldn't download the update: %@";
+"Не получилось установить обновление: %@" = "Couldn't install the update: %@";
+"Идёт запись или расшифровка: проверь обновления, когда она закончится" = "Recording or transcribing: check for updates once it is over";

@@ -124,6 +124,11 @@ public sealed partial class TrayController(AppHost host, TrayViewModel state) : 
             Command = new RelayCommand(() => host.SignIn.IsOn = !host.SignIn.IsOn),
         });
         AddSeparator(menu);
+        // As the Mac's menu: a version found and not installed yet; the click installs it (or looks again).
+        if (host.Updater?.Available is { } version)
+        {
+            Add(menu, new MenuFlyoutItem { Text = L("Доступна версия %@…", version), Command = new RelayCommand(() => _ = host.Updater.CheckNowAsync()) });
+        }
         AddAction(menu, "Настройки…", () => host.OpenWindow(AppPage.Settings));
         AddAction(menu, "Выход", host.Exit);
         return menu;

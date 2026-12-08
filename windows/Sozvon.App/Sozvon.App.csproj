@@ -17,6 +17,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Shell\Assets\Sozvon.ico</ApplicationIcon>
     <DefaultLanguage>en-US</DefaultLanguage>
+    <!-- Program.Main runs Velopack's install and update hooks before WinUI starts. -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Sozvon.Core\Sozvon.Core.csproj" />
@@ -27,6 +29,7 @@
     <PackageReference Include="H.NotifyIcon.WinUI" Version="2.4.1" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.6.5" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2957" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Shell\Assets\*.ico" CopyToOutputDirectory="PreserveNewest" />
