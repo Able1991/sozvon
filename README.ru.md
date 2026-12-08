@@ -82,6 +82,8 @@
 
 **Обновления** приходят сами: раз в день Sozvon скачивает новую версию в фоне и ставит её, когда нет записи, звонка и открытых окон. Версии до 0.1.2 один раз обнови вручную.
 
+**Windows (предварительная версия).** Скачай [SozvonApp-win-Setup.exe](https://github.com/Able1991/sozvon/releases/latest/download/SozvonApp-win-Setup.exe) и запусти. Установщик пока не подписан: если браузер пишет, что файл скачивают редко, выбери «Сохранить», а на окне «Система Windows защитила ваш компьютер» нажми «Подробнее», потом «Выполнить в любом случае». Это только при первой установке, обновления приходят сами. Нужна Windows 10 (2004 и новее) или 11 на x64, права администратора не нужны. Подробнее в [документации](https://able1991.github.io/sozvon/docs.html#windows).
+
 **Требования:** Mac на Apple Silicon (M1 и новее), macOS 15 Sequoia или новее. Для саммари и поиска проектов: установленный [Claude Code](https://claude.com/code), [Codex CLI](https://github.com/openai/codex), [Cursor CLI](https://cursor.com/cli), [OpenCode](https://opencode.ai) или [ZCode](https://zcode.z.ai), необязательно. Если помощник показан как «не установлен», в мастере и в «Настройки → Ассистенты» есть «Как установить помощника» с командой для каждого: `curl -fsSL https://claude.ai/install.sh | bash`, `brew install --cask codex`, `curl https://cursor.com/install -fsS | bash`, `brew install opencode`, `brew install --cask zcode`. Sozvon ищет их в `~/.local/bin` и в папках Homebrew, копию из npm под nvm он не найдёт.
 
 <p align="center">

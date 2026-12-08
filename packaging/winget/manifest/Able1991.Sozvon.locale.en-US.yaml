@@ -1,0 +1,27 @@
+# Draft, not submitted to winget-pkgs. See README.md next to it.
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+PackageIdentifier: Able1991.Sozvon
+PackageVersion: 0.0.0
+PackageLocale: en-US
+Publisher: Able1991
+PublisherUrl: https://github.com/Able1991
+PublisherSupportUrl: https://github.com/Able1991/sozvon/issues
+PackageName: Sozvon
+PackageUrl: https://able1991.github.io/sozvon/
+License: MIT
+LicenseUrl: https://github.com/Able1991/sozvon/blob/main/LICENSE
+ShortDescription: Records calls and transcribes them on your computer, with summaries and an MCP server for your agents.
+Description: |-
+  Sozvon records the microphone and the computer's sound of any call (Zoom, Google Meet, Telegram and others),
+  transcribes it locally with Whisper, GigaAM or Parakeet, tells the voices apart, writes a summary with the assistant
+  you already use, and lets Claude Code, Codex, Cursor and others search your calls through MCP. Windows build: preview.
+Moniker: sozvon
+Tags:
+  - transcription
+  - meetings
+  - whisper
+  - mcp
+  - recorder
+ReleaseNotesUrl: https://github.com/Able1991/sozvon/releases/tag/v0.0.0
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0

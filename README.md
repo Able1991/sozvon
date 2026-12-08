@@ -82,6 +82,8 @@ Recording, transcription and speaker separation run on your Mac. Audio leaves it
 
 **Updates** install themselves: once a day Sozvon downloads a new version in the background and installs it when there is no recording, call or open window. Versions before 0.1.2 need one manual update.
 
+**Windows (preview).** Download [SozvonApp-win-Setup.exe](https://github.com/Able1991/sozvon/releases/latest/download/SozvonApp-win-Setup.exe) and run it. The installer is not signed yet: if the browser says the file is not commonly downloaded, choose Keep, and on "Windows protected your PC" click More info, then Run anyway. This happens on the first install only; updates arrive by themselves. Needs Windows 10 (2004 or later) or 11 on x64, no administrator rights. More in the [docs](https://able1991.github.io/sozvon/docs.html#en-windows).
+
 **Requirements:** a Mac with Apple silicon (M1 or later), macOS 15 Sequoia or later. For summaries and project discovery: [Claude Code](https://claude.com/code), [Codex CLI](https://github.com/openai/codex), [Cursor CLI](https://cursor.com/cli), [OpenCode](https://opencode.ai) or [ZCode](https://zcode.z.ai) installed, optional. If an assistant shows as not installed, setup and Settings → Assistants have "How to Install an Assistant" with the command for each: `curl -fsSL https://claude.ai/install.sh | bash`, `brew install --cask codex`, `curl https://cursor.com/install -fsS | bash`, `brew install opencode`, `brew install --cask zcode`. Sozvon looks for them in `~/.local/bin` and Homebrew; a copy installed with npm under nvm is not found.
 
 <p align="center">

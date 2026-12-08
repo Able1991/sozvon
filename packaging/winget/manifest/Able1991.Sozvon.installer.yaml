@@ -1,0 +1,27 @@
+# Draft, not submitted to winget-pkgs. See README.md next to it.
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+PackageIdentifier: Able1991.Sozvon
+PackageVersion: 0.0.0
+MinimumOSVersion: 10.0.19041.0
+InstallerType: exe
+Scope: user
+InstallModes:
+  - silent
+  - interactive
+InstallerSwitches:
+  # Velopack's Setup.exe, no window, the app is not started after the install.
+  Silent: --silent
+  SilentWithProgress: --silent
+UpgradeBehavior: install
+# Velopack registers itself under HKCU\...\Uninstall\SozvonApp and updates the app by itself afterwards.
+ProductCode: SozvonApp
+AppsAndFeaturesEntries:
+  - DisplayName: Sozvon
+    Publisher: Able1991
+    ProductCode: SozvonApp
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/Able1991/sozvon/releases/download/v0.0.0/SozvonApp-win-Setup.exe
+    InstallerSha256: 0000000000000000000000000000000000000000000000000000000000000000
+ManifestType: installer
+ManifestVersion: 1.10.0

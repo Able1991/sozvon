@@ -1,0 +1,7 @@
+# Draft, not submitted to winget-pkgs. See README.md next to it.
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.10.0.schema.json
+PackageIdentifier: Able1991.Sozvon
+PackageVersion: 0.0.0
+DefaultLocale: en-US
+ManifestType: version
+ManifestVersion: 1.10.0

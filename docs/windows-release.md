@@ -2,6 +2,8 @@
 
 Status: prepared on the `windows-app` branch, nothing published. Each step below that publishes or merges waits for Boris's «да».
 
+Decided: unsigned for now. Windows warns on the first install only (the browser, then SmartScreen: «Подробнее» → «Выполнить в любом случае»); Velopack's updates do not go through SmartScreen. The install folder stays `SozvonApp`. The Azure signing below stays dormant until a certificate exists. Users' instructions: README, README.ru and docs.html, «Windows (предварительная версия)». A winget manifest draft is in `packaging/winget`.
+
 ## How updates work on Windows
 
 - **Packaging:** [Velopack](https://velopack.io) 1.2.161 (`windows/pack.ps1`, the `vpk` tool of the same version).
@@ -78,6 +80,5 @@ An unsigned Setup.exe gets a SmartScreen warning on every download and looks lik
 ## Open questions for Boris
 
 - «да» on Windows releases, and on the merge plan above.
-- The signing route: Azure Trusted Signing, if eligible, or an OV certificate, and who owns it.
-- The install folder name `SozvonApp`. A change after the first release would move installs.
+- Later: the signing route (Azure Trusted Signing, if eligible, or an OV certificate) and who owns it.
 - Whether the first Windows release is marked preview.

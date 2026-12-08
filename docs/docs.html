@@ -95,6 +95,7 @@ kbd { font: 500 13px var(--sans); border: 1px solid var(--rule); border-bottom-w
       <li class="sub"><a href="#install-steps">Установка по шагам</a></li>
       <li class="sub"><a href="#permissions">Разрешения</a></li>
       <li class="sub"><a href="#updates">Обновления</a></li>
+      <li class="sub"><a href="#windows">Windows (предварительная версия)</a></li>
       <li><a href="#record">Запись звонка</a></li>
       <li class="sub"><a href="#start-recording">Как начать</a></li>
       <li class="sub"><a href="#call-prompt">«Идёт звонок. Записать?»</a></li>
@@ -154,7 +155,7 @@ kbd { font: 500 13px var(--sans); border: 1px solid var(--rule); border-bottom-w
       <p class="lead">Всё, что нужно знать, чтобы записывать созвоны и получать из них текст. Если чего-то не хватает, <a href="https://github.com/Able1991/sozvon/issues">напиши в issues</a>.</p>
 
       <h2 id="install">Установка</h2>
-      <nav class="insec" aria-label="В этом разделе"><a href="#requirements">Что нужно</a><a href="#install-steps">Установка по шагам</a><a href="#permissions">Разрешения</a><a href="#updates">Обновления</a></nav>
+      <nav class="insec" aria-label="В этом разделе"><a href="#requirements">Что нужно</a><a href="#install-steps">Установка по шагам</a><a href="#permissions">Разрешения</a><a href="#updates">Обновления</a><a href="#windows">Windows</a></nav>
       <h3 id="requirements">Что нужно</h3>
       <ul>
         <li>Mac на Apple Silicon (M1 и новее).</li>
@@ -191,6 +192,15 @@ kbd { font: 500 13px var(--sans); border: 1px solid var(--rule); border-bottom-w
       </ul>
       <p>Хочешь ставить сам? Выключи «Обновлять автоматически» в Настройках → О программе. Тогда в меню появится «Доступна версия…».</p>
       <p class="note">Версии до 0.1.2 обновлять не умели. Их один раз обнови вручную, скачав DMG.</p>
+      <h3 id="windows">Windows (предварительная версия)</h3>
+      <p>Sozvon для Windows пока предварительная версия: запись, расшифровка, саммари, звонки и MCP работают как на Mac, но проверены на меньшем числе компьютеров, а Календаря и Напоминаний на Windows нет. Нужна Windows 10 (2004 и новее) или Windows 11 на процессоре x64 и 2-5 ГБ свободного места. Права администратора не нужны.</p>
+      <ol class="howto">
+        <li><b>Скачай.</b> <a href="https://github.com/Able1991/sozvon/releases/latest/download/SozvonApp-win-Setup.exe">SozvonApp-win-Setup.exe</a> со страницы релиза. Если браузер пишет, что файл скачивают редко, выбери в его предупреждении «Сохранить».</li>
+        <li><b>Запусти.</b> Установщик пока не подписан, поэтому Windows покажет «Система Windows защитила ваш компьютер». Нажми «Подробнее», потом «Выполнить в любом случае». Это нужно только при первой установке: обновления приходят сами, без предупреждения.</li>
+        <li><b>Пройди мастер.</b> Он такой же, как на Mac: имя, языки звонков, модель, помощник для саммари, затем ставит движок и делает пробную запись.</li>
+      </ol>
+      <p>Программа ставится в <code>%LOCALAPPDATA%\SozvonApp</code>, движок и модели в <code>%LOCALAPPDATA%\Sozvon</code>, звонки в <code>%USERPROFILE%\Sozvon Calls</code>. Обновления устроены как на Mac: раз в день в фоне, установка, когда ничего не происходит.</p>
+      <p class="note">Удалить: «Параметры → Приложения → Установленные приложения → Sozvon → Удалить». Звонки и движок остаются, их папки можно удалить руками.</p>
 
       <h2 id="record">Запись звонка</h2>
       <nav class="insec" aria-label="В этом разделе"><a href="#start-recording">Как начать</a><a href="#call-prompt">«Идёт звонок. Записать?»</a><a href="#auto-record">Автозапуск и автостоп</a><a href="#while-recording">Во время записи</a><a href="#marks">Отметить важное</a><a href="#no-headphones">Без наушников</a><a href="#headphones-switch">Наушники</a><a href="#silence">Если пропал звук</a></nav>
@@ -804,6 +814,7 @@ kbd { font: 500 13px var(--sans); border: 1px solid var(--rule); border-bottom-w
       <li class="sub"><a href="#en-install-steps">Step by step</a></li>
       <li class="sub"><a href="#en-permissions">Permissions</a></li>
       <li class="sub"><a href="#en-updates">Updates</a></li>
+      <li class="sub"><a href="#en-windows">Windows (preview)</a></li>
       <li><a href="#en-record">Recording a call</a></li>
       <li class="sub"><a href="#en-start-recording">How to start</a></li>
       <li class="sub"><a href="#en-call-prompt">“A call is on. Record?”</a></li>
@@ -863,7 +874,7 @@ kbd { font: 500 13px var(--sans); border: 1px solid var(--rule); border-bottom-w
       <p class="lead">Everything you need to record calls and get text out of them. Missing something? <a href="https://github.com/Able1991/sozvon/issues">Open an issue</a>.</p>
 
       <h2 id="en-install">Install</h2>
-      <nav class="insec" aria-label="In this section"><a href="#en-requirements">Requirements</a><a href="#en-install-steps">Step by step</a><a href="#en-permissions">Permissions</a><a href="#en-updates">Updates</a></nav>
+      <nav class="insec" aria-label="In this section"><a href="#en-requirements">Requirements</a><a href="#en-install-steps">Step by step</a><a href="#en-permissions">Permissions</a><a href="#en-updates">Updates</a><a href="#en-windows">Windows</a></nav>
       <h3 id="en-requirements">Requirements</h3>
       <ul>
         <li>A Mac with Apple silicon (M1 or later).</li>
@@ -900,6 +911,15 @@ kbd { font: 500 13px var(--sans); border: 1px solid var(--rule); border-bottom-w
       </ul>
       <p>Prefer to install yourself? Turn off Update Automatically in Settings &gt; About. The menu then shows Version … Is Available.</p>
       <p class="note">Versions before 0.1.2 could not update themselves. Update them once by hand with the DMG.</p>
+      <h3 id="en-windows">Windows (preview)</h3>
+      <p>Sozvon for Windows is a preview: recording, transcription, summaries, the calls window and MCP work as on the Mac, but they have been tried on fewer computers, and Calendar and Reminders are Mac only. It needs Windows 10 (2004 or later) or Windows 11 on an x64 processor and 2-5 GB of free space. No administrator rights.</p>
+      <ol class="howto">
+        <li><b>Download</b> <a href="https://github.com/Able1991/sozvon/releases/latest/download/SozvonApp-win-Setup.exe">SozvonApp-win-Setup.exe</a> from the release page. If the browser says the file is not commonly downloaded, choose Keep in its warning.</li>
+        <li><b>Run it.</b> The installer is not signed yet, so Windows shows "Windows protected your PC". Click More info, then Run anyway. This happens on the first install only: updates arrive by themselves, without the warning.</li>
+        <li><b>Go through setup.</b> It is the same as on the Mac: your name, call languages, the model and the summary assistant, then the engine install and a test recording.</li>
+      </ol>
+      <p>The app goes into <code>%LOCALAPPDATA%\SozvonApp</code>, the engine and models into <code>%LOCALAPPDATA%\Sozvon</code>, calls into <code>%USERPROFILE%\Sozvon Calls</code>. Updates work as on the Mac: once a day in the background, installed when nothing is going on.</p>
+      <p class="note">To uninstall: Settings &gt; Apps &gt; Installed apps &gt; Sozvon &gt; Uninstall. Your calls and the engine stay; delete their folders by hand if you like.</p>
 
       <h2 id="en-record">Recording a call</h2>
       <nav class="insec" aria-label="In this section"><a href="#en-start-recording">How to start</a><a href="#en-call-prompt">“A call is on. Record?”</a><a href="#en-auto-record">Automatic start and stop</a><a href="#en-while-recording">While recording</a><a href="#en-marks">Marking what matters</a><a href="#en-no-headphones">Without headphones</a><a href="#en-headphones-switch">Headphones</a><a href="#en-silence">When the sound drops</a></nav>

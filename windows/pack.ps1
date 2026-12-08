@@ -53,11 +53,18 @@ try {
     $arguments = @("pack", "--packId", $PackId, "--packVersion", $Version, "--packDir", $stage, "--mainExe", "Sozvon.exe",
         "--packTitle", "Sozvon", "--packAuthors", "Able1991", "--icon", (Join-Path $windows "Sozvon.App\Shell\Assets\Sozvon.ico"),
         "--channel", $Channel, "--runtime", "win-x64", "--outputDir", $Output)
-    if ($AzureSignFile) { $arguments += @("--azureTrustedSignFile", $AzureSignFile) }
+    # Unsigned is the normal path for now (Boris's choice): Windows warns on the first install only, Velopack's updates
+    # don't go through SmartScreen. The Azure step stays ready for when a certificate exists.
+    if ($AzureSignFile) {
+        $arguments += @("--azureTrustedSignFile", $AzureSignFile)
+        Write-Host "Signing with Azure Trusted Signing ($AzureSignFile)."
+    } else {
+        Write-Host "UNSIGNED build: no signing metadata given. Windows shows a warning on the first install."
+    }
     & $vpk @arguments
     if ($LASTEXITCODE -ne 0) { throw "vpk pack failed with code $LASTEXITCODE." }
 } finally {
     Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
 }
-Write-Host "Packed Sozvon $Version into $Output"
+Write-Host ("Packed Sozvon $Version into $Output, " + $(if ($AzureSignFile) { "signed" } else { "unsigned" }) + ".")
 
