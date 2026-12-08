@@ -1,4 +1,5 @@
-# Release: tag vX.Y.Z → build, Developer ID signing, notarization, DMG in GitHub Releases.
+# Release: tag vX.Y.Z → build, Developer ID signing, notarization, DMG in GitHub Releases; then the Windows preview
+# (Velopack, unsigned for now) is added to the same release by the `windows` job.
 #   git tag v0.2.0 && git push origin v0.2.0
 #
 # Repository secrets (Settings → Secrets and variables → Actions):
@@ -140,3 +141,54 @@ jobs:
           [ -f build/appcast.xml ] && FEED=build/appcast.xml
           gh release create "$GITHUB_REF_NAME" build/Sozvon.dmg build/Sozvon-$V.dmg build/Sozvon-$V.dmg.sha256 $FEED \
             --title "Sozvon $V" --notes-file "$RUNNER_TEMP/notes.md" $FLAGS
+
+  # Windows (preview, unsigned for now): packed with Velopack and added to the release the Mac job just created. A failure
+  # here never touches the Mac release (continue-on-error, and it runs after it); the Windows assets are then simply
+  # missing from that release and can be added by rerunning this job.
+  windows:
+    needs: release
+    runs-on: windows-latest
+    timeout-minutes: 60
+    continue-on-error: true
+    env:
+      VPK_VERSION: "1.2.161" # the same as the Velopack package in windows/Sozvon.App/Sozvon.App.csproj
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: "10.0.x"
+      - name: Core tests
+        shell: pwsh
+        run: dotnet test windows/Sozvon.Core.Tests -c Release --nologo
+      - name: Install vpk
+        shell: pwsh
+        run: dotnet tool install -g vpk --version $env:VPK_VERSION
+      # The previous Windows release's package, so updates download only a delta. None yet on the first one.
+      - name: Previous release for deltas
+        shell: pwsh
+        run: |
+          vpk download github --repoUrl "https://github.com/$env:GITHUB_REPOSITORY" --channel win --outputDir build/windows --token "${{ github.token }}"
+          if ($LASTEXITCODE -ne 0) { Write-Host "No previous Windows release: full package only."; $global:LASTEXITCODE = 0 }
+      - name: Build and pack (unsigned for now)
+        shell: pwsh
+        run: ./windows/pack.ps1 -Version "$($env:GITHUB_REF_NAME.TrimStart('v'))" -Output build/windows
+      - name: Add the Windows assets to the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          vpk upload github --repoUrl "https://github.com/$env:GITHUB_REPOSITORY" --channel win --outputDir build/windows `
+            --tag "$env:GITHUB_REF_NAME" --merge --publish --token "$env:GH_TOKEN"
+          if ($LASTEXITCODE -ne 0) { throw "vpk upload failed with code $LASTEXITCODE." }
+          # The release notes get a Windows paragraph: preview, unsigned, how to get past the warnings.
+          $notes = gh release view "$env:GITHUB_REF_NAME" --json body --jq .body
+          $windows = @"
+
+          **Windows (preview).** Download [SozvonApp-win-Setup.exe](https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/SozvonApp-win-Setup.exe) and run it. Windows 10 (2004 or later) or 11 on x64. The installer is not signed yet: if the browser says the file is not commonly downloaded, choose Keep; on "Windows protected your PC" click More info, then Run anyway. Only the first install asks; updates arrive by themselves.
+          "@
+          if (-not $notes.Contains("SozvonApp-win-Setup.exe")) {
+            Set-Content -Encoding utf8 "$env:RUNNER_TEMP/notes.md" ($notes + "`n" + $windows)
+            gh release edit "$env:GITHUB_REF_NAME" --notes-file "$env:RUNNER_TEMP/notes.md"
+          }
