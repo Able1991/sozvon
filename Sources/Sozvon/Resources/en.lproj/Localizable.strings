@@ -921,3 +921,7 @@
 "Добавить %@ в языки звонков в настройках: следующие звонки сами определят язык" = "Add %@ to the call languages in Settings: later calls will detect the language";
 "Расшифровать этот звонок с языками %@ и %@" = "Transcribe this call again with %@ and %@";
 "%@. Похоже, звонок %@" = "%@. It sounds like it is %@";
+
+/* Menu bar icon left out of a full menu bar */
+"Значок Sozvon не помещается в строке меню" = "The Sozvon icon doesn't fit in the menu bar";
+"Sozvon работает, но строка меню переполнена. Освободите место: перетащите лишние значки из строки меню, удерживая ⌘. Окно звонков откроется, если снова запустить Sozvon." = "Sozvon is running, but the menu bar is full. Make room: hold ⌘ and drag icons you don't need out of the menu bar. Open Sozvon again to see the Calls window.";

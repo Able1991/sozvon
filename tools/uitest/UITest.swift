@@ -532,6 +532,24 @@ func settingsTabSwitching(_ app: TestApp) {
     }
 }
 
+/// Sozvon opened again while it runs (its icon may be left out of a full menu bar): a window comes up.
+func reopenShowsWindow(_ app: TestApp) {
+    screen = "Повторный запуск · окно"
+    print("• \(screen)")
+    app.launch(["--preview", "panel-idle"])
+    wait(1.0)
+    let before = app.windows().count  // the idle capsule may count as one
+    let p = Process()
+    p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+    p.arguments = [app.bundle.path]
+    try! p.run(); p.waitUntilExit()
+    for _ in 0..<20 { wait(0.25); if app.windows().count > before { break } }
+    checked += 1
+    if app.windows().count <= before { fail("reopen", "opening Sozvon again showed no window") }
+    let apps = NSRunningApplication.runningApplications(withBundleIdentifier: "io.github.able1991.sozvon.uitest")
+    if apps.count != 1 { fail("reopen", "\(apps.count) copies running instead of one") }
+}
+
 /// The idle capsule: a pointing hand anywhere on it, and a drag that starts on "Record" moves it (and doesn't
 /// start a recording). The label used to be a Button, which kept the mouse to itself.
 func capsuleDrag(_ app: TestApp) {
@@ -1018,6 +1036,7 @@ if only.isEmpty || "Настройки · переключение вкладо�
 if only.isEmpty || "Капсула · перетаскивание".localizedCaseInsensitiveContains(only) { capsuleDrag(app) }
 // The new screens: shots first (the hint test below dismisses the demo call's hint).
 let newTests: [(String, (TestApp) -> Void)] = [
+    ("Повторный запуск · окно", reopenShowsWindow),
     ("Снимки новых экранов", newScreenShots),
     ("Обрезка · ручки и подтверждение", trimBoardTest),
     ("Обрезка · из меню «Ещё»", trimInCallsTest),

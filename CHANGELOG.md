@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.10
+
+- **Sozvon no longer seems not to start when the menu bar is full.** On a MacBook the camera notch takes the middle of the menu bar, and macOS puts the icons that don't fit under the notch or leaves them out: Sozvon ran with no icon in sight, and opening it again did nothing. Opening Sozvon again now shows the Calls window. When its icon is hidden this way, Sozvon moves it to the right edge, next to the clock, and if it still doesn't fit, a notification says so and how to make room.
+
 ## 0.1.9
 
 - **Naming only the people you know no longer merges the others into them.** The names in "What was the call about?" used to set the exact number of voices on the other side, so a call with Anna named and a stranger talking put every line of both under Anna. The names now set the least number of voices, and diarization finds the rest; an explicit `--speakers` count stays exact.

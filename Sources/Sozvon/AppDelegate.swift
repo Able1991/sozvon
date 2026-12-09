@@ -50,6 +50,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Sozvon opened again (Finder, Spotlight, Launchpad) while it runs: a menu bar app has nothing to show
+    /// otherwise, and with its icon left out of a full menu bar it would look like it never started.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        guard menu != nil else { return true }
+        if !hasVisibleWindows {
+            if Self.setupDone { showCalls() } else { openSetup() }
+        }
+        NSApp.activate()
+        return true
+    }
+
     func applicationDidFinishLaunching(_ n: Notification) {
         guard takeInstanceLock() else { return }
         try? FileManager.default.createDirectory(at: Paths.calls, withIntermediateDirectories: true)
@@ -209,6 +220,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             },
             quit: { NSApp.terminate(nil) }
         ), snapshot: { [unowned self] in self.menuSnapshot })
+        menu.onIconHidden = {
+            notify(L("Значок Sozvon не помещается в строке меню"),
+                   L("Sozvon работает, но строка меню переполнена. Освободите место: перетащите лишние значки из строки меню, удерживая ⌘. Окно звонков откроется, если снова запустить Sozvon."),
+                   action: .openCall)
+        }
 
         recording.initialInfo = {
             CallInfo(profile: UserDefaults.standard.string(forKey: DefaultsKey.lastProfile) ?? "", languages: Settings.shared.languages)
