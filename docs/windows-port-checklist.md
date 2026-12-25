@@ -87,6 +87,8 @@ Status: **done** (checked on a real Windows machine), **synthetic** (a real run,
 | Sleep and wake | the recording stops and is saved before sleep or hibernation, the form waits for the wake (e467da9; checked with the suspend notice posted to a test instance). A real lid close: needs Boris |
 | The profile being unloaded | not verified |
 | Calls live outside OneDrive by default | done |
+| A call deleted on another machine that the Recycle Bin would delete for good (over its size, the Bin off, a USB or network drive) | goes to `<data>/trash` instead, a line in the sync log says where; tests with a replaced shell, the Bin's size read from Windows on this machine. Nothing empties `<data>/trash` |
+| A menu bar icon pushed out of sight (main e35bb23, 0.1.10) | Mac only: the tray keeps every icon in its overflow, and opening Sozvon again shows the main window |
 
 ## Trim, time estimate, quiet icon (main 38158e5)
 

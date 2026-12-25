@@ -25,6 +25,11 @@ public sealed partial class CapsuleWindow : Window
     private const int ShadowSide = 16, ShadowTop = 12, ShadowBottom = 20;
     private const float ShadowBlur = 16, ShadowDrop = 3;
     private const double VisualCentre = 20, TextEdge = 16;
+    /// <summary>
+    /// The window's own width, wider than any usual state. It stays the same while the shape inside changes: after a
+    /// resize DWM shows the old picture at the left edge of the new window for a frame, and the capsule would jump.
+    /// </summary>
+    private const double WindowWidth = 760;
     private static readonly TimeSpan Motion = TimeSpan.FromMilliseconds(167);
 
     private readonly nint _hwnd;
@@ -51,7 +56,10 @@ public sealed partial class CapsuleWindow : Window
     private bool? _clickThrough;
     private double _width;
     private bool _hovered;
+    /// <summary>The middle of the shape on screen, in pixels.</summary>
     private int? _centre;
+    /// <summary>How far the shape's middle is from the window's, in DIP: growing to the right for the cross moves it.</summary>
+    private double _offset;
     private bool _anchorLeft;
     private bool _revealPending;
     private bool _pressed;
@@ -169,7 +177,7 @@ public sealed partial class CapsuleWindow : Window
         }
         // Kept on screen at the next resize, when the window has its real width.
         _centre = centre;
-        AppWindow.Move(new(centre - AppWindow.Size.Width / 2, top));
+        AppWindow.Move(new(WindowLeft(AppWindow.Size.Width), top));
     }
 
     public void Render(CapsuleModel model) => Render(model, anchorLeft: false);
@@ -261,7 +269,7 @@ public sealed partial class CapsuleWindow : Window
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
         var scale = NativeWindow.GetDpiForWindow(_hwnd) / 96.0;
         _centre = area.X + area.Width / 2;
-        AppWindow.Move(new(_centre.Value - AppWindow.Size.Width / 2, area.Y + (int)Math.Round((Edge - ShadowTop) * scale)));
+        AppWindow.Move(new(WindowLeft(AppWindow.Size.Width), area.Y + (int)Math.Round((Edge - ShadowTop) * scale)));
     }
 
     private void ApplyStyle()
@@ -423,12 +431,11 @@ public sealed partial class CapsuleWindow : Window
     private void Show(params UIElement[] elements) => _shown.UnionWith(elements);
 
     /// <summary>
-    /// The window is resized at once to the larger of the two widths, which costs nothing because it is transparent,
-    /// and the drawn shape follows smoothly; a shrinking window catches up when the animation ends.
+    /// Only the drawn shape changes its width, smoothly; the transparent window around it stays as it is.
     /// </summary>
     private void FitToContent()
     {
-        // The shape is exactly as wide as the window, in whole pixels: no sliver of the pill falls outside it.
+        // Whole pixels, so that the pill's ends are sharp.
         var scale = NativeWindow.GetDpiForWindow(_hwnd) / 96.0;
         var target = Math.Ceiling(Math.Max(MinimumWidth, ContentWidth()) * scale) / scale;
         if (target == _width)
@@ -439,8 +446,21 @@ public sealed partial class CapsuleWindow : Window
         var from = _width;
         _width = target;
         _widthAnimation?.Stop();
-        Root.HorizontalAlignment = _anchorLeft ? HorizontalAlignment.Left : HorizontalAlignment.Center;
-        ResizeWindow(Math.Max(from, target));
+        var anchored = _anchorLeft && from > 0;
+        if (anchored)
+        {
+            _offset += (target - from) / 2;
+            _centre = AppWindow.Position.X + AppWindow.Size.Width / 2 + (int)Math.Round(_offset * scale);
+        }
+        FitWindow(Math.Max(from, target), mayRecentre: !anchored);
+        if (anchored)
+        {
+            HoldLeftEdge(target);
+        }
+        else
+        {
+            CentreShape();
+        }
         if (from == 0 || !Root.IsLoaded)
         {
             Root.Width = target;
@@ -464,7 +484,7 @@ public sealed partial class CapsuleWindow : Window
             Root.Width = target;
             if (_width == target)
             {
-                ResizeWindow(target);
+                CentreShape();
                 RevealHideButtonIfPending();
             }
         };
@@ -494,32 +514,67 @@ public sealed partial class CapsuleWindow : Window
         return width + Bar.Spacing * Math.Max(0, parts - 1) + Bar.Margin.Left + Bar.Margin.Right + Shape.BorderThickness.Left + Shape.BorderThickness.Right;
     }
 
-    /// <summary>
-    /// The capsule keeps its centre: it grows and shrinks to both sides, like the shape drawn inside it. The centre is
-    /// kept as a number rather than read back from the window, whose first size is WinUI's large default.
-    /// </summary>
-    private void ResizeWindow(double width)
+    /// <summary>The shape grows and shrinks to both sides of its middle.</summary>
+    private void CentreShape()
     {
-        var scale = NativeWindow.GetDpiForWindow(_hwnd) / 96.0;
-        var pixels = (int)Math.Round((width + 2 * ShadowSide) * scale);
-        var centre = _centre ??= AppWindow.Position.X + AppWindow.Size.Width / 2;
-        var x = _anchorLeft ? AppWindow.Position.X : centre - pixels / 2;
-        AppWindow.MoveAndResize(new(x, AppWindow.Position.Y, pixels, (int)Math.Round((_style.Height + ShadowTop + ShadowBottom) * scale)));
-        KeepOnScreen();
+        Root.HorizontalAlignment = HorizontalAlignment.Center;
+        Root.Margin = new Thickness(ShadowSide + Math.Max(0, 2 * _offset), ShadowTop, ShadowSide + Math.Max(0, -2 * _offset), ShadowBottom);
     }
 
-    /// <summary>The whole capsule stays inside the work area of its display, whatever was remembered or dragged.</summary>
-    private void KeepOnScreen()
+    /// <summary>The shape's left edge stays where it will be at this width, so it grows and shrinks to the right.</summary>
+    private void HoldLeftEdge(double width)
     {
-        var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
-        var size = AppWindow.Size;
-        var x = Math.Clamp(AppWindow.Position.X, area.X, Math.Max(area.X, area.X + area.Width - size.Width));
-        var y = Math.Clamp(AppWindow.Position.Y, area.Y, Math.Max(area.Y, area.Y + area.Height - size.Height));
-        if (x != AppWindow.Position.X || y != AppWindow.Position.Y)
+        var window = AppWindow.Size.Width / (NativeWindow.GetDpiForWindow(_hwnd) / 96.0);
+        Root.HorizontalAlignment = HorizontalAlignment.Left;
+        Root.Margin = new Thickness((window - width) / 2 + _offset, ShadowTop, 0, ShadowBottom);
+    }
+
+    /// <summary>Where a window this many pixels wide starts for the shape's middle to be at <see cref="_centre"/>.</summary>
+    private int WindowLeft(int pixels) =>
+        _centre!.Value - pixels / 2 - (int)Math.Round(_offset * NativeWindow.GetDpiForWindow(_hwnd) / 96.0);
+
+    /// <summary>
+    /// The window has room for a shape this wide, and normally had it already. The shape's middle is kept as a number
+    /// rather than read back from the window, whose first size is WinUI's large default.
+    /// </summary>
+    private void FitWindow(double width, bool mayRecentre)
+    {
+        var scale = NativeWindow.GetDpiForWindow(_hwnd) / 96.0;
+        _centre ??= AppWindow.Position.X + AppWindow.Size.Width / 2;
+        if (mayRecentre && width + 2 * (ShadowSide + Math.Abs(_offset)) > WindowWidth)
         {
-            AppWindow.Move(new(x, y));
+            _offset = 0;
         }
-        _centre = x + size.Width / 2;
+        var pixels = (int)Math.Round(Math.Max(WindowWidth, width + 2 * (ShadowSide + Math.Abs(_offset))) * scale);
+        var height = (int)Math.Round((_style.Height + ShadowTop + ShadowBottom) * scale);
+        var x = WindowLeft(pixels);
+        if (AppWindow.Size.Width != pixels || AppWindow.Size.Height != height || AppWindow.Position.X != x)
+        {
+            AppWindow.MoveAndResize(new(x, AppWindow.Position.Y, pixels, height));
+        }
+        KeepOnScreen(width);
+    }
+
+    /// <summary>
+    /// The whole capsule with its shadow stays inside the work area of its display, whatever was remembered or dragged.
+    /// The empty ends of the window may lie outside it.
+    /// </summary>
+    private void KeepOnScreen(double width)
+    {
+        var scale = NativeWindow.GetDpiForWindow(_hwnd) / 96.0;
+        var size = AppWindow.Size;
+        var position = AppWindow.Position;
+        var centre = position.X + size.Width / 2 + (int)Math.Round(_offset * scale);
+        var area = DisplayArea.GetFromPoint(new(centre, position.Y + size.Height / 2), DisplayAreaFallback.Nearest).WorkArea;
+        var pixels = (int)Math.Round((width + 2 * ShadowSide) * scale);
+        var left = centre - pixels / 2;
+        var x = Math.Clamp(left, area.X, Math.Max(area.X, area.X + area.Width - pixels));
+        var y = Math.Clamp(position.Y, area.Y, Math.Max(area.Y, area.Y + area.Height - size.Height));
+        if (x != left || y != position.Y)
+        {
+            AppWindow.Move(new(position.X + x - left, y));
+        }
+        _centre = centre + x - left;
     }
 
     private void BuildWave()
@@ -658,7 +713,7 @@ public sealed partial class CapsuleWindow : Window
     /// <summary>A move has ended: the capsule stays on screen and the place is remembered.</summary>
     private void OnSystemMoveEnded()
     {
-        KeepOnScreen();
+        KeepOnScreen(_width);
         Moved?.Invoke(this, new(_centre!.Value, AppWindow.Position.Y));
     }
 
@@ -722,7 +777,7 @@ public sealed partial class CapsuleWindow : Window
     }
 
     /// <summary>
-    /// The window is larger than the shape by the shadow's margin; clicks there belong to the window underneath,
+    /// The window is larger than the shape, by the shadow's margin and its empty ends; clicks there belong to the window underneath,
     /// so the window lets the mouse through whenever the pointer is not over the shape.
     /// </summary>
     private void PassClicksOutsideShape()
@@ -730,9 +785,8 @@ public sealed partial class CapsuleWindow : Window
         var cursor = NativeWindow.CursorPosition();
         var scale = NativeWindow.GetDpiForWindow(_hwnd) / 96.0;
         var position = AppWindow.Position;
-        var size = AppWindow.Size;
         var shapeWidth = Shape.ActualWidth * scale;
-        var left = position.X + (size.Width - shapeWidth) / 2;
+        var left = position.X + (Root.IsLoaded ? Shape.TransformToVisual(null).TransformPoint(default).X * scale : 0);
         var top = position.Y + ShadowTop * scale;
         var over = cursor.X >= left && cursor.X < left + shapeWidth && cursor.Y >= top && cursor.Y < top + _style.Height * scale;
         var through = !over && !_dragging;
