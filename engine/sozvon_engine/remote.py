@@ -1102,7 +1102,8 @@ def _sync(srv, root, status, trash, theirs, tombs, local, result, attempt, evict
                 continue  # being recorded or transcribed: the next sync
             status(t("remote_status_trash", id=cid))
             try:
-                trash(c.path)
+                if aside := trash(c.path):
+                    status(t("remote_trash_aside", id=cid, path=aside))
             except OSError as e:
                 status(t("remote_trash_failed", id=cid, err=e))
                 continue

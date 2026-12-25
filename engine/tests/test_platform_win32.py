@@ -1130,6 +1130,7 @@ def _fake_shell(monkeypatch, win32, *, rc=0, aborted=False, delete=True):
 
 def test_trash_asks_the_shell_for_a_silent_undoable_delete(monkeypatch, win32, tmp_path):
     seen = _fake_shell(monkeypatch, win32)
+    monkeypatch.setattr(win32, "_bin_capacity", lambda path: 1 << 30)
     d = tmp_path / "call · Анна"
     d.mkdir()
     relative = Path(os.path.relpath(d))
@@ -1144,9 +1145,73 @@ def test_trash_asks_the_shell_for_a_silent_undoable_delete(monkeypatch, win32, t
 @pytest.mark.parametrize("kw", [{"rc": 2}, {"aborted": True}, {"delete": False}])
 def test_trash_failure_is_an_oserror(monkeypatch, win32, tmp_path, kw):
     _fake_shell(monkeypatch, win32, **kw)
+    monkeypatch.setattr(win32, "_bin_capacity", lambda path: 1 << 30)
     d = tmp_path / "call"
     d.mkdir()
     with pytest.raises(OSError):
         ps.move_to_trash(d)
     assert d.exists()
+
+
+def _call_of(tmp_path, size=2048) -> Path:
+    d = tmp_path / "calls" / "call · Анна"
+    (d / ".work").mkdir(parents=True)
+    (d / "mic.m4a").write_bytes(b"x" * size)
+    (d / ".work" / "part").write_bytes(b"y" * 10)
+    return d
+
+
+@pytest.mark.parametrize("capacity, taken", [(0, False), (2057, False), (2058, False), (2059, True)])
+def test_what_the_bin_would_delete_for_good_is_set_aside(monkeypatch, win32, tmp_path, capacity, taken):
+    seen = _fake_shell(monkeypatch, win32)
+    monkeypatch.setenv("SOZVON_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setattr(win32, "_bin_capacity", lambda path: capacity)
+    d = _call_of(tmp_path)
+    place = ps.move_to_trash(d)
+    assert not d.exists()
+    assert bool(seen) is taken, "the shell is asked only when the Bin has room"
+    if not taken:
+        assert place == tmp_path / "data" / "trash" / d.name
+        assert (place / "mic.m4a").stat().st_size == 2048 and (place / ".work" / "part").exists()
+
+
+def test_set_aside_takes_a_free_name(monkeypatch, win32, tmp_path):
+    monkeypatch.setattr(win32, "_bin_capacity", lambda path: 0)
+    aside = tmp_path / "trash"
+    first = win32.move_to_trash(_call_of(tmp_path), aside)
+    second = win32.move_to_trash(_call_of(tmp_path), aside)
+    assert first != second and (first / "mic.m4a").exists() and (second / "mic.m4a").exists()
+
+
+def test_set_aside_leaves_a_call_in_use_where_it_is(monkeypatch, win32, tmp_path):
+    monkeypatch.setattr(win32, "_bin_capacity", lambda path: 0)
+    d = _call_of(tmp_path)
+    with open(d / "mic.m4a", "rb"), pytest.raises(OSError):
+        win32.move_to_trash(d, tmp_path / "trash")
+    assert (d / "mic.m4a").stat().st_size == 2048 and not (tmp_path / "trash" / d.name).exists()
+
+
+def test_set_aside_on_another_drive_copies_first(monkeypatch, win32, tmp_path):
+    def other_drive(a, b):
+        raise OSError(18, "not the same device", str(a), 17, str(b))
+    monkeypatch.setattr(win32, "_bin_capacity", lambda path: 0)
+    monkeypatch.setattr(win32.os, "rename", other_drive)
+    d = _call_of(tmp_path)
+    place = win32.move_to_trash(d, tmp_path / "trash")
+    assert not d.exists() and (place / "mic.m4a").stat().st_size == 2048
+
+
+def test_bin_capacity_is_read_from_windows(monkeypatch, win32, tmp_path):
+    values = {"NukeOnDelete": 0, "MaxCapacity": 5}
+    monkeypatch.setattr(win32, "_registry_number", lambda root, key, name: values.get(name))
+    monkeypatch.setattr(win32._kernel32, "GetDriveTypeW", lambda root: 3)
+    assert win32._bin_capacity(tmp_path) == 5 * 1024 * 1024
+    for change in ({"NukeOnDelete": 1}, {"NukeOnDelete": None}, {"MaxCapacity": None}, {"NoRecycleFiles": 1}):
+        old = dict(values)
+        values.update(change)
+        assert win32._bin_capacity(tmp_path) == 0, change
+        values.clear()
+        values.update(old)
+    monkeypatch.setattr(win32._kernel32, "GetDriveTypeW", lambda root: 2)  # a USB stick has no Bin
+    assert win32._bin_capacity(tmp_path) == 0
 

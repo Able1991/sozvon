@@ -7,9 +7,11 @@ import ctypes
 import hashlib
 import os
 import re
+import shutil
 import sys
 import time
 import uuid
+import winreg
 from ctypes import wintypes
 from pathlib import Path
 
@@ -531,9 +533,76 @@ _FOF_ALLOWUNDO = 0x40
 _FOF_NOERRORUI = 0x400
 
 
-def move_to_trash(path: Path) -> None:
-    """Move a folder to the Recycle Bin, without any window. Raises OSError when that did not happen."""
-    target = str(Path(path).resolve())
+_DRIVE_FIXED = 3
+_BIT_BUCKET = r"Software\Microsoft\Windows\CurrentVersion\Explorer\BitBucket\Volume"
+_EXPLORER_POLICIES = r"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer"
+_sig(_kernel32.GetVolumePathNameW, wintypes.BOOL, wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD)
+_sig(_kernel32.GetVolumeNameForVolumeMountPointW, wintypes.BOOL, wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD)
+_sig(_kernel32.GetDriveTypeW, wintypes.UINT, wintypes.LPCWSTR)
+
+
+def _registry_number(root, key: str, name: str) -> int | None:
+    try:
+        with winreg.OpenKey(root, key) as k:
+            value, _ = winreg.QueryValueEx(k, name)
+    except OSError:
+        return None
+    return value if isinstance(value, int) else None
+
+
+def _bin_capacity(path: Path) -> int:
+    """How many bytes the Recycle Bin of the path's drive takes; 0 when it has none, is off, or cannot be told."""
+    for root in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        if _registry_number(root, _EXPLORER_POLICIES, "NoRecycleFiles"):
+            return 0
+    mount = ctypes.create_unicode_buffer(32768)
+    if not _kernel32.GetVolumePathNameW(str(path), mount, len(mount)) or _kernel32.GetDriveTypeW(mount.value) != _DRIVE_FIXED:
+        return 0
+    volume = ctypes.create_unicode_buffer(64)
+    if not _kernel32.GetVolumeNameForVolumeMountPointW(mount.value, volume, len(volume)):
+        return 0
+    guid = re.search(r"\{[0-9a-fA-F-]+\}", volume.value)
+    if guid is None:
+        return 0
+    key = f"{_BIT_BUCKET}\\{guid[0]}"
+    if _registry_number(winreg.HKEY_CURRENT_USER, key, "NukeOnDelete") != 0:
+        return 0
+    return (_registry_number(winreg.HKEY_CURRENT_USER, key, "MaxCapacity") or 0) * 1024 * 1024
+
+
+def _folder_size(path: Path) -> int:
+    def fail(error):
+        raise error
+    return sum(os.lstat(os.path.join(folder, name)).st_size
+               for folder, _, names in os.walk(path, onerror=fail) for name in names)
+
+
+def _set_aside(target: Path, folder: Path) -> Path:
+    """Move to a folder of our own under a free name. Copied first when it is on another drive, so nothing is lost halfway."""
+    folder.mkdir(parents=True, exist_ok=True)
+    place, n = folder / target.name, 1
+    while place.exists():
+        n += 1
+        place = folder / f"{target.name} ({n})"
+    try:
+        os.rename(target, place)
+    except OSError as e:
+        if e.winerror != 17:  # ERROR_NOT_SAME_DEVICE; anything else, a file in use for one, leaves it where it is
+            raise
+        shutil.copytree(target, place)
+        shutil.rmtree(target)
+    return place
+
+
+def move_to_trash(path: Path, aside: Path) -> Path | None:
+    """Move a folder to the Recycle Bin, without any window. Raises OSError when that did not happen.
+
+    Windows deletes for good, without a word, what the Bin does not take: a folder over its size, a Bin turned off,
+    a USB or network drive. Such a folder goes to `aside` instead, and its new place is returned."""
+    folder = Path(path).resolve()
+    if _folder_size(folder) >= _bin_capacity(folder):
+        return _set_aside(folder, Path(aside))
+    target = str(folder)
     source = ctypes.create_unicode_buffer(target + "\0")  # the list of paths ends with two zeros
     op = _SHFILEOPSTRUCTW()
     op.wFunc = _FO_DELETE

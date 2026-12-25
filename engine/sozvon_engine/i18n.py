@@ -294,6 +294,8 @@ MESSAGES = {
     "remote_trim_stale": ("дорожка {track} здесь длится {real:.1f} с, а в call.json {said:.1f} с: звонок здесь не тронут",
                           "the {track} track here is {real:.1f} s long, call.json says {said:.1f} s: the call here is "
                           "left as it is"),
+    "remote_trash_aside": ("Корзина не вместит {id}, папка звонка перенесена сюда: {path}",
+                           "The Recycle Bin can't take {id}, its folder was moved to {path}"),
     "remote_trash_failed": ("Не удалось убрать в Корзину {id}: {err}", "Could not move {id} to the Trash: {err}"),
     "remote_push_gone": ("звонок удалён на своём сервере с другого Mac, остаётся только на этом Mac",
                          "the call was deleted on your server from another Mac, it stays on this Mac only"),
