@@ -65,7 +65,7 @@ struct MenuSnapshot {
 
 @MainActor
 final class MenuController: NSObject, NSMenuDelegate {
-    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    private var item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let menu = NSMenu()
     private let actions: MenuActions
     private let snapshot: () -> MenuSnapshot
@@ -89,6 +89,73 @@ final class MenuController: NSObject, NSMenuDelegate {
                 if quiet != self.quietIcon { self.stateChanged() }
             }
         }
+        // A full menu bar leaves the icon out: look a little after launch (the menu bar is still filling up
+        // then) and whenever the screens change.
+        #if SOZVON_PREVIEW
+        // Test builds drive the status item themselves: no moving it under them.
+        guard UserDefaults.standard.bool(forKey: "menuBarCheck") else { return }
+        #endif
+        mainAfter(8) { [weak self] in self?.checkIconVisible() }
+        screensObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                mainAfter(3) { [weak self] in self?.checkIconVisible() }
+            }
+        }
+    }
+
+    private var screensObserver: NSObjectProtocol?
+    /// Told when the icon stays hidden even at the right edge.
+    var onIconHidden: () -> Void = {}
+
+    /// The icon can't be seen: no room in the menu bar, or under the camera.
+    var iconHidden: Bool {
+        guard let window = item.button?.window, let screen = window.screen else { return true }
+        let notch = MenuBarIcon.notch(screen: screen.frame,
+                                      left: screen.auxiliaryTopLeftArea, right: screen.auxiliaryTopRightArea)
+        return MenuBarIcon.isHidden(frame: window.frame, onScreen: window.occlusionState.contains(.visible)
+                                        && screen.frame.intersects(window.frame), notch: notch)
+    }
+
+    /// Hidden: move the icon to the right edge once; still hidden: tell the user once. Seen again: start over.
+    /// Twice a few seconds apart before acting, so a passing state (the screen waking, a space switching) is not taken
+    /// for a full menu bar. Not while the menu bar is hidden (full screen, auto-hide).
+    func checkIconVisible(confirmed: Bool = false) {
+        let d = UserDefaults.standard
+        if d.bool(forKey: "_HIHideMenuBar") || !NSMenu.menuBarVisible() || CGDisplayIsAsleep(CGMainDisplayID()) != 0
+            || (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool == true { return }
+        let hidden = iconHidden
+        if hidden && !confirmed {
+            mainAfter(4) { [weak self] in self?.checkIconVisible(confirmed: true) }
+            return
+        }
+        switch MenuBarIcon.next(hidden: hidden, moved: d.bool(forKey: MenuBarIcon.movedKey),
+                                hinted: d.bool(forKey: MenuBarIcon.hintedKey)) {
+        case .nothing: break
+        case .reset:
+            d.removeObject(forKey: MenuBarIcon.movedKey)
+            d.removeObject(forKey: MenuBarIcon.hintedKey)
+        case .moveRight:
+            d.set(true, forKey: MenuBarIcon.movedKey)
+            RecorderLog.write("menu bar icon hidden: moving it to the right edge")
+            moveIconRight()
+            mainAfter(3) { [weak self] in self?.checkIconVisible() }
+        case .hint:
+            d.set(true, forKey: MenuBarIcon.hintedKey)
+            RecorderLog.write("menu bar icon still hidden at the right edge")
+            onIconHidden()
+        }
+    }
+
+    /// macOS reads an item's place when the item is made: drop it, set the place, make it again.
+    private func moveIconRight() {
+        let name = item.autosaveName ?? "Item-0"
+        NSStatusBar.system.removeStatusItem(item)
+        UserDefaults.standard.set(MenuBarIcon.rightmost, forKey: MenuBarIcon.positionKey(name))
+        item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        item.autosaveName = name
+        item.menu = menu
+        stateChanged()
     }
 
     private var defaultsObserver: NSObjectProtocol?

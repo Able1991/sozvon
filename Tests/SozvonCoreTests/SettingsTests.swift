@@ -191,3 +191,46 @@ final class AssistantInstallTests: XCTestCase {
         }
     }
 }
+
+final class MenuBarIconTests: XCTestCase {
+    // A 14" MacBook: 1512 wide, the camera between x 662 and 850.
+    let screen = CGRect(x: 0, y: 0, width: 1512, height: 982)
+    let left = CGRect(x: 0, y: 950, width: 662, height: 32)
+    let right = CGRect(x: 850, y: 950, width: 662, height: 32)
+
+    func testNotchIsTheGapBetweenTheTopAreas() {
+        XCTAssertEqual(MenuBarIcon.notch(screen: screen, left: left, right: right), CGRect(x: 662, y: 950, width: 188, height: 32))
+        XCTAssertNil(MenuBarIcon.notch(screen: screen, left: nil, right: nil))
+    }
+
+    func testAnIconUnderTheCameraIsHidden() {
+        let notch = MenuBarIcon.notch(screen: screen, left: left, right: right)
+        XCTAssertTrue(MenuBarIcon.isHidden(frame: CGRect(x: 700, y: 950, width: 30, height: 24), onScreen: true, notch: notch))
+        // Half under the edge of the camera: cut off, so hidden too.
+        XCTAssertTrue(MenuBarIcon.isHidden(frame: CGRect(x: 840, y: 950, width: 30, height: 24), onScreen: true, notch: notch))
+        XCTAssertFalse(MenuBarIcon.isHidden(frame: CGRect(x: 1200, y: 950, width: 30, height: 24), onScreen: true, notch: notch))
+    }
+
+    func testWithoutANotchOnlyALeftOutIconIsHidden() {
+        XCTAssertFalse(MenuBarIcon.isHidden(frame: CGRect(x: 700, y: 1050, width: 30, height: 24), onScreen: true, notch: nil))
+        XCTAssertTrue(MenuBarIcon.isHidden(frame: CGRect(x: 700, y: 1050, width: 30, height: 24), onScreen: false, notch: nil))
+        XCTAssertTrue(MenuBarIcon.isHidden(frame: nil, onScreen: true, notch: nil))
+        XCTAssertTrue(MenuBarIcon.isHidden(frame: .zero, onScreen: true, notch: nil))
+    }
+
+    func testMovesOnceThenHintsOnceThenWaits() {
+        XCTAssertEqual(MenuBarIcon.next(hidden: true, moved: false, hinted: false), .moveRight)
+        XCTAssertEqual(MenuBarIcon.next(hidden: true, moved: true, hinted: false), .hint)
+        XCTAssertEqual(MenuBarIcon.next(hidden: true, moved: true, hinted: true), .nothing)
+    }
+
+    func testSeenAgainStartsOver() {
+        XCTAssertEqual(MenuBarIcon.next(hidden: false, moved: true, hinted: true), .reset)
+        XCTAssertEqual(MenuBarIcon.next(hidden: false, moved: true, hinted: false), .reset)
+        XCTAssertEqual(MenuBarIcon.next(hidden: false, moved: false, hinted: false), .nothing)
+    }
+
+    func testPositionKeyIsTheOneMacOSReads() {
+        XCTAssertEqual(MenuBarIcon.positionKey("Item-0"), "NSStatusItem Preferred Position Item-0")
+    }
+}
