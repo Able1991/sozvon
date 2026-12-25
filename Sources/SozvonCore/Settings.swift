@@ -301,3 +301,55 @@ public enum InterfaceLanguage {
         return supported.contains(code) ? code : ""
     }
 }
+
+// MARK: - Menu bar icon
+
+// Whether the menu bar icon can be seen. When the menu bar is full (a MacBook's camera notch takes its middle,
+// a long app menu its left), macOS puts the icons that don't fit under the notch, where the camera covers them,
+// or leaves them out: the app runs and its icon is nowhere in sight.
+
+public enum MenuBarIcon {
+    /// macOS keeps an item's place in the app's own defaults under this key: the distance from the screen's
+    /// right edge. A smaller number is further right, next to the clock.
+    public static func positionKey(_ autosaveName: String) -> String { "NSStatusItem Preferred Position \(autosaveName)" }
+
+    /// The icon was moved right during the current hidden spell (cleared once it is seen again).
+    public static let movedKey = "menuBarIconMoved"
+    /// The "icon doesn't fit" notification was shown during the current hidden spell.
+    public static let hintedKey = "menuBarIconHinted"
+
+    /// The place given to the icon when it is hidden: right next to the system items.
+    public static let rightmost: Double = 0
+
+    /// Hidden: macOS left it out (no screen, not drawn), or it sits under the camera notch.
+    /// `notch` is the gap between the screen's top-left and top-right areas, nil without a notch.
+    public static func isHidden(frame: CGRect?, onScreen: Bool, notch: CGRect?) -> Bool {
+        guard let frame, onScreen, frame.width > 0 else { return true }
+        guard let notch, notch.width > 0 else { return false }
+        return frame.minX < notch.maxX && frame.maxX > notch.minX
+    }
+
+    /// The gap between the top areas either side of the camera, in screen coordinates.
+    public static func notch(screen: CGRect, left: CGRect?, right: CGRect?) -> CGRect? {
+        guard let left, let right, right.minX > left.maxX else { return nil }
+        return CGRect(x: left.maxX, y: min(left.minY, right.minY), width: right.minX - left.maxX,
+                      height: max(left.height, right.height))
+    }
+
+    public enum Step: Equatable {
+        /// Seen, or nothing more to do.
+        case nothing
+        /// Seen again: forget the hidden spell.
+        case reset
+        /// Hidden for the first time this spell: move it to the right edge.
+        case moveRight
+        /// Still hidden after the move: tell the user once.
+        case hint
+    }
+
+    public static func next(hidden: Bool, moved: Bool, hinted: Bool) -> Step {
+        if !hidden { return moved || hinted ? .reset : .nothing }
+        if !moved { return .moveRight }
+        return hinted ? .nothing : .hint
+    }
+}
