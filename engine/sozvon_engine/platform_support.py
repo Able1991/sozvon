@@ -226,16 +226,13 @@ function run(argv) {
 """
 
 
-def move_to_trash(path: Path) -> None:
+def move_to_trash(path: Path) -> Path | None:
     """Move a folder to the macOS Trash, like Finder (Put Back works): NSFileManager.trashItem through
-    osascript's ObjC bridge. If that fails, a plain move to ~/.Trash under a free name."""
+    osascript's ObjC bridge. If that fails, a plain move to ~/.Trash under a free name.
+    Windows: the Recycle Bin, or <data>/trash for what the Bin would delete for good; then that place is returned."""
     if SYSTEM == "win32":
-        # TODO before sync is turned on for Windows: a folder larger than the Recycle Bin quota is deleted for good
-        # without a word, and sync calls this for calls deleted on another machine. It needs a guard against that,
-        # for example moving such a deletion to a <data>/trash folder.
-        from . import platform_win32
-        platform_win32.move_to_trash(Path(path))
-        return
+        from . import paths, platform_win32
+        return platform_win32.move_to_trash(Path(path), paths.data_dir() / "trash")
     path = Path(path)
     try:
         r = subprocess.run(["/usr/bin/osascript", "-l", "JavaScript", "-e", _JXA_TRASH, str(path)],
