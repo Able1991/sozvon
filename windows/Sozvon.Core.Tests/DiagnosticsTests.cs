@@ -301,6 +301,7 @@ public sealed class DiagnosticsTests : TempFolders
             [10:00:02] the prompt with terms confused the model, retrying with a short prompt
             [10:00:03] model large-v3: no Whisper prompt, project terms are not used, only replacements
             [10:00:04] GigaAM understands only Russian: other languages will be recognized poorly
+            [10:00:04] GigaAM Multilingual v2 doesn't know some of the call languages: uk
             [10:00:05] another run is still processing this call, waiting for it to end
             [10:00:06] voices: 2 voice print(s) of another model skipped (they stay saved)
             """;
@@ -308,7 +309,7 @@ public sealed class DiagnosticsTests : TempFolders
         var leaky = string.Join("\n", ok.Split('\n').Select(l => l.TrimEnd('\r') + " SECRET"));
         var output = Scrub().ProcessLog(leaky);
         Assert.DoesNotContain("SECRET", output);
-        Assert.Contains("6 lines omitted", output);
+        Assert.Contains("7 lines omitted", output);
     }
 
     [Fact]

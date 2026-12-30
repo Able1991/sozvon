@@ -185,7 +185,7 @@
                         </Grid>
                     </local:SettingsRow>
                     <local:SettingsRow Header="{s:L K='Переключение языка посреди речи'}" Description="{s:L K='Язык определяется для каждой фразы, медленнее на 20-30%'}"
-                                       Visibility="{x:Bind ViewModel.ChoosesLanguages, Mode=OneWay}">
+                                       Visibility="{x:Bind ViewModel.OffersLanguageSwitching, Mode=OneWay}">
                         <ToggleSwitch IsOn="{x:Bind ViewModel.LanguageSwitching, Mode=TwoWay}" AutomationProperties.Name="{s:L K='Переключение языка посреди речи'}" />
                     </local:SettingsRow>
 

@@ -157,6 +157,7 @@ public sealed partial class DiagnosticScrub
         "^(?:the prompt with terms confused the model, retrying with a short prompt|подсказка с терминами сбила модель, повтор с короткой подсказкой)$",
         @"^(?:model [\w./:-]+: no Whisper prompt, project terms are not used, only replacements|модель [\w./:-]+: без подсказки Whisper, термины проекта не используются, только автозамены)$",
         "^(?:GigaAM understands only Russian: other languages will be recognized poorly|GigaAM понимает только русский: нерусская речь распознается плохо)$",
+        "^GigaAM Multilingual v2 (?:doesn't know some of the call languages|не знает часть языков звонка): [a-z]{2}(?:, [a-z]{2})*$",
         "^(?:another run is still processing this call, waiting for it to end|этот звонок ещё обрабатывает другой запуск, жду, пока он закончится)$",
         @"^voices: \d+ voice print\(s\) of another model skipped \(they stay saved\)$");
 

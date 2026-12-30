@@ -121,6 +121,17 @@ public class EngineEnvironmentTests : TempFolders
     }
 
     [Fact]
+    public void GigaAmMultilingualIsKnownByItsKeyAndFolder()
+    {
+        Assert.Equal(WhisperModel.GigaAmMulti, WhisperModels.FromKey("gigaam-multi"));
+        Assert.False(WhisperModel.GigaAmMulti.IsWhisper());
+        WriteText(Path.Combine(Data, "models", "gigaam-multilingual-v2-onnx", ".complete"), "");
+        Assert.False(WhisperModel.GigaAmMulti.IsDownloaded(Data)); // and its VAD
+        WriteText(Path.Combine(Data, "models", "silero-vad-onnx", ".complete"), "");
+        Assert.True(WhisperModel.GigaAmMulti.IsDownloaded(Data));
+    }
+
+    [Fact]
     public void OnnxModelNeedsVad()
     {
         WriteText(Layout.Python, "x");

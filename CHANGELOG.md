@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **GigaAM Multilingual v2, a new recognition model.** By Sber, 0.8 GB, 21 languages including Russian and English (not Ukrainian). It writes punctuation, handles calls that mix Russian and English, and runs on the CPU. Pick it in Settings, Recognition, as the main model or for Russian next to Whisper. It follows the call languages from Settings, so pick the ones you speak. Like the other GigaAM, it doesn't use the project vocabulary. Whisper Turbo stays the recommended model.
+- **Smaller fixes.** Settings no longer offer switching languages mid-speech with Parakeet: only Whisper can do it.
+
 ## 0.1.10
 
 - **Sozvon no longer seems not to start when the menu bar is full.** On a MacBook the camera notch takes the middle of the menu bar, and macOS puts the icons that don't fit under the notch or leaves them out: Sozvon ran with no icon in sight, and opening it again did nothing. Opening Sozvon again now shows the Calls window. When its icon is hidden this way, Sozvon moves it to the right edge, next to the clock, and if it still doesn't fit, a notification says so and how to make room.

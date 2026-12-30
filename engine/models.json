@@ -10,6 +10,9 @@
                  "win32": {"repo": "Systran/faster-whisper-small", "revision": "536b0662742c02347bc0e980a01041f333bce120", "license": "MIT", "size_gb": 0.49, "sha256": {"config.json": "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828", "model.bin": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671", "tokenizer.json": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab", "vocabulary.txt": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"}, "files": ["config.json", "model.bin", "tokenizer.json", "vocabulary.txt"]}},
     "gigaam":   {"kind": "onnx", "onnx_name": "gigaam-v3-e2e-rnnt", "repo": "istupakov/gigaam-v3-onnx", "revision": "322c3b29492673eb7d0b434bfa9dfb8653e34d02", "dir": "gigaam-v3-onnx",
                  "files": ["config.json", "v3_e2e_rnnt.yaml", "v3_e2e_rnnt_vocab.txt", "v3_e2e_rnnt_encoder.int8.onnx", "v3_e2e_rnnt_decoder.int8.onnx", "v3_e2e_rnnt_joint.int8.onnx"], "size_gb": 0.2},
+    "gigaam-multi": {"kind": "onnx", "onnx_name": "gigaam-multilingual-v2-e2e-rnnt", "repo": "istupakov/gigaam-multilingual-v2-onnx", "revision": "39b9977f675ece233cb98c6a6aad03262bc47165", "dir": "gigaam-multilingual-v2-onnx",
+                 "files": ["config.json", "multilingual_v2_rnnt_e2e_vocab.txt", "multilingual_v2_rnnt_encoder.int8.onnx", "multilingual_v2_rnnt_e2e_decoder.int8.onnx", "multilingual_v2_rnnt_e2e_joint.int8.onnx"], "size_gb": 0.8,
+                 "languages": ["ru", "en", "kk", "ky", "uz", "be", "fr", "es", "ba", "ka", "hy", "ro", "tk", "az", "tg", "de", "it", "nl", "pl", "pt", "tt"]},
     "parakeet": {"kind": "onnx", "onnx_name": "nemo-parakeet-tdt-0.6b-v3", "repo": "istupakov/parakeet-tdt-0.6b-v3-onnx", "revision": "8f23f0c03c8761650bdb5b40aaf3e40d2c15f1ce", "dir": "parakeet-tdt-0.6b-v3-onnx",
                  "files": ["config.json", "vocab.txt", "nemo128.onnx", "encoder-model.int8.onnx", "decoder_joint-model.int8.onnx"], "size_gb": 0.7}
   },

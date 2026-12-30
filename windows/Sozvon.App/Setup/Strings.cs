@@ -122,6 +122,7 @@ internal static class Strings
         ["Самая точная, примерно в 2 раза медленнее Turbo."] = "Most accurate, about 2× slower than Turbo.",
         ["Лёгкая: для компьютеров с 8 ГБ памяти и экономии места. Точность ниже."] = "Lightweight: for PCs with 8 GB of memory or to save space. Less accurate.",
         ["Только русский, от Сбера. Лёгкая и быстрая, но без словаря проектов."] = "Russian only, by Sber. Light and fast, but no project vocabulary.",
+        ["21 язык, от Сбера: русский, английский и другие, кроме украинского. Быстрая и точная, но без словаря проектов."] = "21 languages, by Sber: Russian, English and others, but not Ukrainian. Fast and accurate, but no project vocabulary.",
         ["25 европейских языков, от NVIDIA. Очень быстрая, но без словаря проектов."] = "25 European languages, by NVIDIA. Very fast, but no project vocabulary.",
         ["Русские разговоры через GigaAM"] = "Russian conversations with GigaAM",
         ["Ещё %@. Whisper определит язык каждой дорожки, русскую расшифрует GigaAM."] = "%@ more. Whisper detects each track’s language, GigaAM transcribes the Russian ones.",

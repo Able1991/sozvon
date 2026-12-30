@@ -60,7 +60,7 @@ public static class SpeechLanguages
 }
 
 /// <summary>Speech recognition model. Keys match engine/models.json.</summary>
-public enum WhisperModel { Turbo, Large, Small, GigaAm, Parakeet }
+public enum WhisperModel { Turbo, Large, Small, GigaAm, GigaAmMulti, Parakeet }
 
 public static class WhisperModels
 {
@@ -70,6 +70,7 @@ public static class WhisperModels
         WhisperModel.Large => "large-v3",
         WhisperModel.Small => "small",
         WhisperModel.GigaAm => "gigaam",
+        WhisperModel.GigaAmMulti => "gigaam-multi",
         WhisperModel.Parakeet => "parakeet",
         _ => throw new ArgumentOutOfRangeException(nameof(m)),
     };
@@ -83,6 +84,7 @@ public static class WhisperModels
         WhisperModel.Large => "whisper-large-v3",
         WhisperModel.Small => "whisper-small",
         WhisperModel.GigaAm => "gigaam-v3-onnx",
+        WhisperModel.GigaAmMulti => "gigaam-multilingual-v2-onnx",
         WhisperModel.Parakeet => "parakeet-tdt-0.6b-v3-onnx",
         _ => throw new ArgumentOutOfRangeException(nameof(m)),
     };
@@ -93,6 +95,7 @@ public static class WhisperModels
         WhisperModel.Large => "Whisper Large v3",
         WhisperModel.Small => "Whisper Small",
         WhisperModel.GigaAm => "GigaAM v3",
+        WhisperModel.GigaAmMulti => "GigaAM Multilingual v2",
         _ => "Parakeet v3",
     };
 
@@ -100,12 +103,13 @@ public static class WhisperModels
     public static string ShortTitle(this WhisperModel m) => m switch
     {
         WhisperModel.GigaAm => "GigaAM",
+        WhisperModel.GigaAmMulti => "GigaAM Multilingual",
         WhisperModel.Parakeet => "Parakeet",
         _ => m.Title().Replace("Whisper ", "", StringComparison.Ordinal),
     };
 
     /// <summary>Models without Whisper prompting need the voice activity model next to them.</summary>
-    public static bool SupportsPrompt(this WhisperModel m) => m is not (WhisperModel.GigaAm or WhisperModel.Parakeet);
+    public static bool SupportsPrompt(this WhisperModel m) => m is WhisperModel.Turbo or WhisperModel.Large or WhisperModel.Small;
 
     /// <summary>Whisper detects languages; the onnx models (GigaAM, Parakeet) can't.</summary>
     public static bool IsWhisper(this WhisperModel m) => m.SupportsPrompt();

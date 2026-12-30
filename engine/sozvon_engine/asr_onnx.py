@@ -1,4 +1,4 @@
-"""Alternative ASR models via onnx-asr: GigaAM v3 (Russian) and Parakeet v3.
+"""Alternative ASR models via onnx-asr: GigaAM v3 (Russian), GigaAM Multilingual v2 and Parakeet v3.
 
 Unlike Whisper they take no prompt (project terms do not apply, only replacements),
 but they are lighter and faster. A long recording is split into segments by VAD (Silero)
@@ -48,9 +48,17 @@ def release() -> None:
     gc.collect()
 
 
-def transcribe(engine_dir, model: str, audio: np.ndarray) -> list:
-    """16 kHz mono float32 -> [(start, end, text)]."""
-    segs = _load(engine_dir, model).recognize(audio, sample_rate=SR)
+def _language(model: str, allowed) -> dict:
+    """The call languages for a model that takes them ("languages" in models.json), as onnx-asr wants: "ru" or "ru-en".
+    Without them GigaAM Multilingual writes a short Russian "угу" as "Mm-hmm". Codes it doesn't know are left out."""
+    known = _models.MODELS[model].get("languages", ())
+    codes = [lang for lang in allowed or () if lang in known]
+    return {"language": "-".join(codes)} if codes else {}
+
+
+def transcribe(engine_dir, model: str, audio: np.ndarray, allowed=None) -> list:
+    """16 kHz mono float32 -> [(start, end, text)]. allowed: the call languages, None: any."""
+    segs = _load(engine_dir, model).recognize(audio, sample_rate=SR, **_language(model, allowed))
     out = []
     for s in segs:
         t = (s.text or "").strip()

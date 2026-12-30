@@ -100,6 +100,7 @@ Recording, transcription and speaker separation run on your Mac. Audio leaves it
 | Whisper Large v3 | 3.1 GB | 99 | 4.9 GB | 68 min | The largest Whisper, about 2x slower than Turbo; on the author's calls not noticeably more accurate |
 | Whisper Small | 0.5 GB | 99 | 4.0 GB | 23 min | For Macs with 8 GB of memory |
 | GigaAM v3 (Sber) | 0.2 GB | Russian | 3.2 GB | 20 min | Light and fast, no project vocabulary |
+| GigaAM Multilingual v2 (Sber) | 0.8 GB | 21, no Ukrainian | not measured | not measured | Fast and accurate in Russian and English, no project vocabulary |
 | Parakeet v3 (NVIDIA) | 0.7 GB | 25 European | 4.5 GB | 23 min | Very fast, no project vocabulary |
 
 Peak memory and time: the whole processing of one 75-minute call with two tracks (echo removal, recognition, speaker separation), MacBook Pro M1 Pro with 16 GB, version 0.1.5. About 10 minutes of each run is speaker separation, the same for every model. Version 0.1.4 needed up to 17 GB for the same call with Whisper Turbo.

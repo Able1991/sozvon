@@ -98,7 +98,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     /// <summary>"Для русского": the same model, GigaAM or Parakeet, in the order of <see cref="RussianModels"/>.</summary>
-    public static IReadOnlyList<WhisperModel?> RussianModels { get; } = [null, WhisperModel.GigaAm, WhisperModel.Parakeet];
+    public static IReadOnlyList<WhisperModel?> RussianModels { get; } = [null, WhisperModel.GigaAm, WhisperModel.GigaAmMulti, WhisperModel.Parakeet];
 
     public int RussianModelIndex
     {
@@ -142,12 +142,15 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public bool ChoosesLanguages => !OnlyRussian;
 
+    /// <summary>Only Whisper can change the language mid-speech.</summary>
+    public bool OffersLanguageSwitching => _engine.Model.IsWhisper();
+
     /// <summary>Also when the Recognition tab is shown: a download in the setup may have finished meanwhile.</summary>
     public void ShowModels()
     {
         foreach (var name in new[] { nameof(RussianModelIndex), nameof(RussianModelError), nameof(HasRussianModelError), nameof(OffersRussianModel), nameof(HasRussianModel),
                                      nameof(RussianModelTitle), nameof(RussianModelMissing), nameof(RussianModelStatus), nameof(OnlyRussian),
-                                     nameof(ChoosesLanguages) })
+                                     nameof(ChoosesLanguages), nameof(OffersLanguageSwitching) })
         {
             OnPropertyChanged(name);
         }

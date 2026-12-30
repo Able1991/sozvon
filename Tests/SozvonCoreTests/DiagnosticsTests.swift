@@ -279,6 +279,7 @@ final class DiagnosticsTests: TempDirTestCase {
             [10:00:02] the prompt with terms confused the model, retrying with a short prompt
             [10:00:03] model large-v3: no Whisper prompt, project terms are not used, only replacements
             [10:00:04] GigaAM understands only Russian: other languages will be recognized poorly
+            [10:00:04] GigaAM Multilingual v2 doesn't know some of the call languages: uk
             [10:00:05] another run is still processing this call, waiting for it to end
             [10:00:06] voices: 2 voice print(s) of another model skipped (they stay saved)
             """
@@ -288,7 +289,7 @@ final class DiagnosticsTests: TempDirTestCase {
         let leaky = ok.split(separator: "\n").map { $0 + " SECRET" }.joined(separator: "\n")
         let out = scrub.processLog(leaky)
         XCTAssertFalse(out.contains("SECRET"), out)
-        XCTAssertTrue(out.contains("6 lines omitted"), out)
+        XCTAssertTrue(out.contains("7 lines omitted"), out)
     }
 
     func testProcessLogSaysHowManyLinesWereLeftOut() {

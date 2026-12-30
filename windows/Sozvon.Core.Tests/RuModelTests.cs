@@ -22,6 +22,8 @@ public sealed class RuModelTests : TempFolders
     {
         Assert.Equal(WhisperModel.GigaAm, WhisperModels.RuModel(WhisperModel.Turbo, WhisperModel.GigaAm));
         Assert.Equal(WhisperModel.Parakeet, WhisperModels.RuModel(WhisperModel.Small, WhisperModel.Parakeet));
+        Assert.Equal(WhisperModel.GigaAmMulti, WhisperModels.RuModel(WhisperModel.Turbo, WhisperModel.GigaAmMulti));
+        Assert.Null(WhisperModels.RuModel(WhisperModel.GigaAmMulti, WhisperModel.GigaAm));
         Assert.Null(WhisperModels.RuModel(WhisperModel.GigaAm, WhisperModel.GigaAm));
         Assert.Null(WhisperModels.RuModel(WhisperModel.Parakeet, WhisperModel.GigaAm)); // onnx can't tell languages apart
         Assert.Null(WhisperModels.RuModel(WhisperModel.Turbo, WhisperModel.Large));     // a second Whisper gives nothing

@@ -5,7 +5,7 @@ name: Windows
 
 on:
   push:
-    branches: [windows-app]
+    branches: [windows-app, "ci/**"]
   workflow_dispatch:
 
 permissions:
