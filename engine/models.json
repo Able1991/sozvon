@@ -7,7 +7,10 @@
     "small":    {"kind": "whisper", "repo": "mlx-community/whisper-small-mlx",      "revision": "45f3915923c7a79a5a5b5a7d909d39aeb0e5630e", "dir": "whisper-small",          "files": ["config.json", "weights.npz"],         "size_gb": 0.5},
     "gigaam":   {"kind": "onnx", "onnx_name": "gigaam-v3-e2e-rnnt", "repo": "istupakov/gigaam-v3-onnx", "revision": "322c3b29492673eb7d0b434bfa9dfb8653e34d02", "dir": "gigaam-v3-onnx",
                  "files": ["config.json", "v3_e2e_rnnt.yaml", "v3_e2e_rnnt_vocab.txt", "v3_e2e_rnnt_encoder.int8.onnx", "v3_e2e_rnnt_decoder.int8.onnx", "v3_e2e_rnnt_joint.int8.onnx"], "size_gb": 0.2},
-    "parakeet": {"kind": "onnx", "onnx_name": "nemo-parakeet-tdt-0.6b-v3", "repo": "istupakov/parakeet-tdt-0.6b-v3-onnx", "revision": "8f23f0c03c8761650bdb5b40aaf3e40d2c15f1ce", "dir": "parakeet-tdt-0.6b-v3-onnx",
+    "gigaam-multi": {"kind": "onnx", "onnx_name": "gigaam-multilingual-v2-e2e-rnnt", "repo": "istupakov/gigaam-multilingual-v2-onnx", "revision": "39b9977f675ece233cb98c6a6aad03262bc47165", "dir": "gigaam-multilingual-v2-onnx",
+                 "files": ["config.json", "multilingual_v2_rnnt_e2e_vocab.txt", "multilingual_v2_rnnt_encoder.int8.onnx", "multilingual_v2_rnnt_e2e_decoder.int8.onnx", "multilingual_v2_rnnt_e2e_joint.int8.onnx"], "size_gb": 0.8,
+                 "languages": ["ru", "en", "kk", "ky", "uz", "be", "fr", "es", "ba", "ka", "hy", "ro", "tk", "az", "tg", "de", "it", "nl", "pl", "pt", "tt"]},
+    "parakeet": {"kind": "onnx", "onnx_name": "nemo-parakeet-tdt-0.6b-v3", "repo": "istupakov/parakeet-tdt-0.6b-v3-onnx", "revision": "96a516af41686ac16739edcdf3f3292d8cab5789", "dir": "parakeet-tdt-0.6b-v3-onnx",
                  "files": ["config.json", "vocab.txt", "nemo128.onnx", "encoder-model.int8.onnx", "decoder_joint-model.int8.onnx"], "size_gb": 0.7}
   },
   "vad": {"repo": "istupakov/silero-vad-onnx", "revision": "b3e3ee3cce4c11ceb63b1a0b229d916069c1ddf6", "dir": "silero-vad-onnx", "files": ["config.json", "silero_vad.onnx"]},

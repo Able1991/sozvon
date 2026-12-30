@@ -25,7 +25,7 @@ body:
     attributes:
       label: Sozvon version
       description: Settings → About
-      placeholder: "0.1.10"
+      placeholder: "0.1.11"
     validations:
       required: true
   - type: input

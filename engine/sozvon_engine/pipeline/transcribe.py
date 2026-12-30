@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-from .. import asr_onnx, langid, vad, whisper
+from .. import asr_onnx, langid, models, vad, whisper
 from ..i18n import t
 
 Log = Callable[[str], None]
@@ -51,10 +51,10 @@ def retranscribe(chunk, model_path: str, language: str, prompts: Prompts) -> str
     return " ".join(whisper.clean_texts([x["text"] for x in res["segments"]], prompts.replacements))
 
 
-def onnx_track(wav: Path, data_dir, model: str, replacements: list) -> list:
+def onnx_track(wav: Path, data_dir, model: str, replacements: list, allowed=None) -> list:
     """GigaAM / Parakeet: phrases by VAD, the same noise filter and replacements as Whisper."""
     out = []
-    for s, e, text in asr_onnx.transcribe(data_dir, model, langid.load_audio(wav)):
+    for s, e, text in asr_onnx.transcribe(data_dir, model, langid.load_audio(wav), allowed):
         cleaned = whisper.clean_texts([text], replacements)
         if cleaned:
             out.append((s, e, cleaned[0]))
@@ -72,9 +72,13 @@ def transcribe_tracks(tracks: dict, *, data_dir, model: str, model_path: str | N
         log(t("log_onnx_no_prompt", model=model))
         if model == "gigaam" and allowed and any(lang != "ru" for lang in allowed):
             log(t("log_gigaam_ru_only"))
+        known = models.MODELS[model].get("languages")
+        unknown = [lang for lang in allowed or () if known and lang not in known]
+        if unknown:
+            log(t("log_langs_unknown", model=models.title(model), langs=", ".join(unknown)))
         for key, wav in tracks.items():
             log(t("log_transcribing_model", track=key, model=model))
-            segs[key] = onnx_track(wav, data_dir, model, prompts.replacements)
+            segs[key] = onnx_track(wav, data_dir, model, prompts.replacements, allowed)
             log(t("log_segments", track=key, n=len(segs[key])))
         return segs, langs
 
@@ -102,7 +106,7 @@ def transcribe_tracks(tracks: dict, *, data_dir, model: str, model_path: str | N
         langs[key] = lang
         if ru_model and lang == "ru":
             log(t("log_transcribing_model", track=key, model=ru_model))
-            segs[key] = onnx_track(wav, data_dir, ru_model, prompts.replacements)
+            segs[key] = onnx_track(wav, data_dir, ru_model, prompts.replacements, ["ru"])
             log(t("log_segments", track=key, n=len(segs[key])))
             continue
         log(t("log_transcribing", track=key))

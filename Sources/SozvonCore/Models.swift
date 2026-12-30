@@ -102,7 +102,7 @@ public enum Assistant: String, CaseIterable, Identifiable, Sendable {
 
 /// Speech recognition model. Keys match engine/models.json (contract: SOZVON_MODEL).
 public enum WhisperModel: String, CaseIterable, Identifiable, Sendable {
-    case turbo, large = "large-v3", small, gigaam, parakeet
+    case turbo, large = "large-v3", small, gigaam, gigaamMulti = "gigaam-multi", parakeet
     public var id: String { rawValue }
     public var title: String {
         switch self {
@@ -110,6 +110,7 @@ public enum WhisperModel: String, CaseIterable, Identifiable, Sendable {
         case .large: return "Whisper Large v3"
         case .small: return "Whisper Small"
         case .gigaam: return "GigaAM v3"
+        case .gigaamMulti: return "GigaAM Multilingual v2"
         case .parakeet: return "Parakeet v3"
         }
     }
@@ -119,6 +120,7 @@ public enum WhisperModel: String, CaseIterable, Identifiable, Sendable {
         case .large: return "whisper-large-v3"
         case .small: return "whisper-small"
         case .gigaam: return "gigaam-v3-onnx"
+        case .gigaamMulti: return "gigaam-multilingual-v2-onnx"
         case .parakeet: return "parakeet-tdt-0.6b-v3-onnx"
         }
     }
@@ -128,6 +130,7 @@ public enum WhisperModel: String, CaseIterable, Identifiable, Sendable {
         case .large: return L("3,1 ГБ")
         case .small: return L("0,5 ГБ")
         case .gigaam: return L("0,2 ГБ")
+        case .gigaamMulti: return L("0,8 ГБ")
         case .parakeet: return L("0,7 ГБ")
         }
     }
@@ -137,6 +140,7 @@ public enum WhisperModel: String, CaseIterable, Identifiable, Sendable {
         case .large: return L("Самая большая Whisper, примерно в 2 раза медленнее Turbo.")
         case .small: return L("Лёгкая: для Mac с 8 ГБ памяти и экономии места. Точность ниже.")
         case .gigaam: return L("Только русский, от Сбера. Лёгкая и быстрая, но без словаря проектов.")
+        case .gigaamMulti: return L("21 язык, от Сбера: русский, английский и другие, кроме украинского. Быстрая и точная, но без словаря проектов.")
         case .parakeet: return L("25 европейских языков, от NVIDIA. Очень быстрая, но без словаря проектов.")
         }
     }
@@ -146,11 +150,21 @@ public enum WhisperModel: String, CaseIterable, Identifiable, Sendable {
         case .large: return "scope"
         case .small: return "leaf.fill"
         case .gigaam: return "character.book.closed.fill"
+        case .gigaamMulti: return "globe"
         case .parakeet: return "bolt.fill"
         }
     }
     /// Models without Whisper prompting: project terms don't work, only auto-replacements.
-    public var supportsPrompt: Bool { self != .gigaam && self != .parakeet }
+    public var supportsPrompt: Bool { onnxEncoder == nil }
+    /// The main weights file of an onnx model, nil for Whisper.
+    private var onnxEncoder: String? {
+        switch self {
+        case .turbo, .large, .small: return nil
+        case .gigaam: return "v3_e2e_rnnt_encoder.int8.onnx"
+        case .gigaamMulti: return "multilingual_v2_rnnt_encoder.int8.onnx"
+        case .parakeet: return "encoder-model.int8.onnx"
+        }
+    }
     /// Whisper detects languages; the onnx models (GigaAM, Parakeet) can't.
     public var isWhisper: Bool { supportsPrompt }
 
@@ -184,8 +198,7 @@ public enum WhisperModel: String, CaseIterable, Identifiable, Sendable {
         if fm.fileExists(atPath: d.appendingPathComponent(".complete").path) {
             return supportsPrompt || hasVAD
         }
-        if !supportsPrompt {
-            let enc = self == .gigaam ? "v3_e2e_rnnt_encoder.int8.onnx" : "encoder-model.int8.onnx"
+        if let enc = onnxEncoder {
             return fm.fileExists(atPath: d.appendingPathComponent(enc).path) && hasVAD
         }
         return ["weights.safetensors", "weights.npz"].contains {

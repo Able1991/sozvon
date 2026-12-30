@@ -686,7 +686,7 @@ private struct RecognitionPane: View {
                         LanguagesMenu(title: L("Языки звонков"), selection: $s.languages)
                     }
                 }
-                if s.languages.count != 1 && s.model != .gigaam {
+                if s.languages.count != 1 && s.model.isWhisper {
                     Toggle(isOn: $s.languageSwitch) {
                         Text(L("Переключение языка посреди речи"))
                         Text(L("Язык определяется для каждой фразы, медленнее на 20-30%"))
@@ -695,7 +695,7 @@ private struct RecognitionPane: View {
             } header: {
                 Text(L("Модель"))
             } footer: {
-                SettingsFooter(s.model == .gigaam ? s.model.subtitle : s.model.subtitle + " " + (s.languages.count == 1
+                SettingsFooter(!s.model.isWhisper ? s.model.subtitle : s.model.subtitle + " " + (s.languages.count == 1
                     ? L("Можно отметить несколько: язык будет определяться среди них. Для конкретного звонка меняется в окне после записи.")
                     : L("Язык определяется для каждой дорожки. Со сменой посреди речи ещё и для каждой фразы, это медленнее на 20-30%.")))
             }

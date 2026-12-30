@@ -71,7 +71,7 @@ def ru_model(main: str, ru: str) -> str | None:
 
 
 TITLES = {"turbo": "Whisper Turbo", "large-v3": "Whisper Large v3", "small": "Whisper Small",
-          "gigaam": "GigaAM v3", "parakeet": "Parakeet v3"}
+          "gigaam": "GigaAM v3", "gigaam-multi": "GigaAM Multilingual v2", "parakeet": "Parakeet v3"}
 
 
 def title(name: str) -> str:
