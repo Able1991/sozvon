@@ -119,6 +119,26 @@ final class EngineStateTests: TempDirTestCase {
         XCTAssertEqual(aec?["dir"] as? String, EngineState.echoModelDir)
     }
 
+    func testModelsMatchTheManifest() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: root.appendingPathComponent("engine/models.json"))) as? [String: Any]
+        let models = try XCTUnwrap(json?["models"] as? [String: [String: Any]])
+        XCTAssertEqual(Set(models.keys), Set(WhisperModel.allCases.map(\.rawValue)))
+        for m in WhisperModel.allCases {
+            XCTAssertEqual(models[m.rawValue]?["dir"] as? String, m.dir)
+            XCTAssertEqual(models[m.rawValue]?["kind"] as? String == "whisper", m.isWhisper, m.rawValue)
+        }
+    }
+
+    func testOnnxModelWithoutTheMarkerIsFoundByItsWeights() throws {
+        try write("", data.appendingPathComponent("models/silero-vad-onnx/.complete"))
+        let d = data.appendingPathComponent("models/\(WhisperModel.gigaamMulti.dir)")
+        try write("", d.appendingPathComponent("config.json"))
+        XCTAssertFalse(WhisperModel.gigaamMulti.isDownloaded(in: data))
+        try write("", d.appendingPathComponent("multilingual_v2_rnnt_encoder.int8.onnx"))
+        XCTAssertTrue(WhisperModel.gigaamMulti.isDownloaded(in: data))
+    }
+
     func testEnvironmentFollowsContract() {
         let env = Engine.environment(base: ["HOME": "/h", "SOZVON_THREADS": "8", "WHISPER_MCP_DIR": "/old"], data: data, calls: calls, gentle: false,
                                      uiLanguage: "en", mcpToken: "t", pyannoteTar: URL(fileURLWithPath: "/b/p.tar.gz"))
@@ -280,6 +300,7 @@ final class SetupFlowTests: XCTestCase {
 final class RuModelTests: TempDirTestCase {
     func testRuModelOnlyAfterWhisper() {
         XCTAssertEqual(WhisperModel.ruModel(main: .turbo, ru: .gigaam), .gigaam)
+        XCTAssertEqual(WhisperModel.ruModel(main: .turbo, ru: .gigaamMulti), .gigaamMulti)
         XCTAssertNil(WhisperModel.ruModel(main: .gigaam, ru: .gigaam))
         XCTAssertNil(WhisperModel.ruModel(main: .parakeet, ru: .gigaam), "onnx can't tell languages apart")
         XCTAssertNil(WhisperModel.ruModel(main: .turbo, ru: .large))

@@ -7,6 +7,7 @@ from sozvon_engine.pipeline import run, transcribe
 
 def test_ru_model_only_after_whisper_and_only_an_onnx_one():
     assert models.ru_model("turbo", "gigaam") == "gigaam"
+    assert models.ru_model("turbo", "gigaam-multi") == "gigaam-multi"
     assert models.ru_model("turbo", "") is None
     assert models.ru_model("gigaam", "gigaam") is None, "the same model: nothing to route"
     assert models.ru_model("parakeet", "gigaam") is None, "an onnx main model can't tell the languages apart"
@@ -24,7 +25,7 @@ def routed(monkeypatch, lang):
     monkeypatch.setattr(langid, "load_audio", lambda wav: None)
     monkeypatch.setattr(langid, "detect_track", lambda audio, allowed, probs: (lang, 0.9))
     monkeypatch.setattr(transcribe, "whisper_track", lambda wav, *a, **k: calls.append(("whisper", wav)) or [])
-    monkeypatch.setattr(transcribe, "onnx_track", lambda wav, d, m, r: calls.append((m, wav)) or [])
+    monkeypatch.setattr(transcribe, "onnx_track", lambda wav, d, m, r, allowed=None: calls.append((m, wav, allowed)) or [])
     return calls
 
 
@@ -37,7 +38,7 @@ def run_tracks(allowed, ru_model="gigaam"):
 def test_a_russian_track_goes_to_the_ru_model(monkeypatch):
     calls = routed(monkeypatch, "ru")
     _, langs = run_tracks(["ru", "en"])
-    assert calls == [("gigaam", "mic.wav")] and langs == {"mic": "ru"}
+    assert calls == [("gigaam", "mic.wav", ["ru"])] and langs == {"mic": "ru"}
 
 
 def test_an_english_track_stays_on_whisper(monkeypatch):
@@ -49,13 +50,22 @@ def test_an_english_track_stays_on_whisper(monkeypatch):
 def test_russian_only_call_skips_detection(monkeypatch):
     calls = routed(monkeypatch, "en")   # would say English if asked
     run_tracks(["ru"])
-    assert calls == [("gigaam", "mic.wav")]
+    assert calls == [("gigaam", "mic.wav", ["ru"])]
 
 
 def test_without_a_ru_model_everything_is_whisper(monkeypatch):
     calls = routed(monkeypatch, "ru")
     run_tracks(["ru"], ru_model=None)
     assert calls == [("whisper", "mic.wav")]
+
+
+def test_a_multilingual_main_model_gets_the_call_languages(monkeypatch):
+    calls, lines = routed(monkeypatch, "en"), []
+    transcribe.transcribe_tracks(
+        {"mic": "mic.wav"}, data_dir=None, model="gigaam-multi", model_path=None, allowed=["ru", "uk"], switch=False,
+        prompts=transcribe.Prompts(lambda lang: ("", ""), []), log=lines.append)
+    assert calls == [("gigaam-multi", "mic.wav", ["ru", "uk"])]
+    assert any("uk" in line for line in lines), "the log says which chosen language the model doesn't know"
 
 
 def spec(tmp_path, call, environ, profile=None):

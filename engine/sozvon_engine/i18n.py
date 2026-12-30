@@ -39,6 +39,8 @@ MESSAGES = {
                            "model {model}: no Whisper prompt, project terms are not used, only replacements"),
     "log_gigaam_ru_only": ("GigaAM понимает только русский: нерусская речь распознается плохо",
                            "GigaAM understands only Russian: other languages will be recognized poorly"),
+    "log_langs_unknown": ("{model} не знает часть языков звонка: {langs}",
+                          "{model} doesn't know some of the call languages: {langs}"),
     "log_transcribing": ("транскрибация {track} …", "transcribing {track} …"),
     "log_transcribing_model": ("транскрибация {track} ({model}) …", "transcribing {track} ({model}) …"),
     "log_segments": ("{track}: {n} сегментов", "{track}: {n} segments"),
