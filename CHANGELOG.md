@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **GigaAM Multilingual v2, a new recognition model.** By Sber, 0.8 GB, 21 languages including Russian and English (not Ukrainian). It writes punctuation, handles calls that mix Russian and English, and runs on the CPU. Pick it in Settings, Recognition, as the main model or for Russian next to Whisper. It follows the call languages from Settings, so pick the ones you speak. Like the other GigaAM, it doesn't use the project vocabulary. Whisper Turbo stays the recommended model.
+- **Parakeet v3 downloads again.** Its author rewrote the model's history on Hugging Face, and the version Sozvon asked for disappeared, so choosing Parakeet ended in a download error. Sozvon now asks for one that is there. Installs that already have Parakeet are not affected.
 - **Smaller fixes.** Settings no longer offer switching languages mid-speech with Parakeet: only Whisper can do it.
 
 ## 0.1.10
